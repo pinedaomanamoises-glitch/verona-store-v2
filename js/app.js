@@ -1,5 +1,5 @@
 import{cargar,guardar,pedidoExtras}from"./store.js";
-import{dinero,totalesPedido,consolidado,reportePanadero}from"./verona.js";
+import{dinero,totalesPedido,consolidado,reportePanadero,promoValida}from"./verona.js";
 import{interpretar}from"./parser.js";
 
 let estado=cargar(),actual={},editando=null,promoSel="automatica";
@@ -75,12 +75,15 @@ function renderResumen(){
   $("bar-total").textContent=dinero(t.total);
 }
 function renderPromos(){
-  const items=itemsActuales(),piezas=items.reduce((s,i)=>s+i.qty,0);
-  const subtotal=items.reduce((s,i)=>s+i.qty*i.precio,0);
+  const items=itemsActuales();
   let html=`<option value="automatica" ${promoSel==="automatica"?"selected":""}>Automática · mejor promoción</option>
     <option value="sin" ${promoSel==="sin"?"selected":""}>Sin promoción</option>`;
   for(const pr of estado.promociones){
-    const elegible=pr.activa&&(pr.tipo==="cantidad_precio"?piezas>=pr.cantidad:subtotal>=pr.minimo);
+    // Elegible solo con piezas/monto de la categoría de la promoción.
+    const deCat=items.filter(i=>i.categoria===pr.categoria);
+    const piezas=deCat.reduce((s,i)=>s+i.qty,0);
+    const subtotal=deCat.reduce((s,i)=>s+i.qty*i.precio,0);
+    const elegible=promoValida(pr)&&(pr.tipo==="cantidad_precio"?piezas>=pr.cantidad:subtotal>=pr.minimo);
     html+=`<option value="${pr.id}" ${promoSel===pr.id?"selected":""} ${elegible?"":"disabled"}>${esc(pr.nombre)}${elegible?"":" (no aplica aún)"}</option>`;
   }
   $("promo-select").innerHTML=html;
@@ -375,7 +378,10 @@ window.restablecerPromos=function(){
   renderPromosEditor();
 };
 window.guardarPromos=function(){
-  estado.promociones=promosTemp.filter(pr=>pr.nombre.trim());
+  const conNombre=promosTemp.filter(pr=>pr.nombre.trim());
+  const invalida=conNombre.find(pr=>pr.activa&&!promoValida(pr));
+  if(invalida)return toast(`Revisa "${invalida.nombre.trim()}": piezas y precio deben ser mayores que cero`);
+  estado.promociones=conNombre;
   cerrar("dlg-promos");persistir();renderResumen();toast("Promociones guardadas");
 };
 window.guardarPlantilla=function(){
