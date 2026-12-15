@@ -190,3 +190,4 @@ img,textarea,input,select,button{max-width:100%}
   #bar small{font-size:10.5px}#bar .monto{font-size:19px}
   #bar .btn{padding:11px 9px}
 }
+dialog.sheet{width:min(640px,100vw);max-width:100vw;max-height:92dvh;overflow:auto;border-radius:26px 26px 0 0;margin-bottom:0}

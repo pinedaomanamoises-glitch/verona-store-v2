@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#07050d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=5">
+<link rel="stylesheet" href="css/styles.css?v=6">
 </head>
 <body>
 <div class="wrap">
@@ -209,11 +209,21 @@
   </div>
 </dialog>
 
-<dialog id="dlg-promos"><h2>Configurar promociones</h2>
-  <div id="promos-lista"></div>
-  <div style="display:flex;gap:10px;margin-top:15px">
-    <button class="btnghost" style="flex:1" onclick="cerrar('dlg-promos')">Cerrar</button>
-    <button class="btn" style="flex:1" onclick="nuevaPromo()">+ Agregar promoción</button>
+<dialog id="dlg-promos" class="sheet">
+  <div class="row" style="border:0;padding-top:0">
+    <h2 style="margin:0"><span style="color:var(--accent)">🏷</span> Promociones</h2>
+    <button class="link" style="font-size:20px;color:var(--mut)" onclick="cerrar('dlg-promos')">✕</button>
+  </div>
+  <hr style="border:0;border-top:1px solid #2b2047;margin:14px -23px">
+  <p class="mut">Crea las promociones que necesites. Se aplican manualmente en el pedido.</p>
+  <div id="promos-editor"></div>
+  <div style="display:flex;gap:14px;align-items:center;margin-top:16px;flex-wrap:wrap">
+    <button class="btn" style="width:auto" onclick="agregarPromoTemp()">+ Agregar promoción</button>
+    <button class="link" onclick="restablecerPromos()">Restablecer</button>
+  </div>
+  <div style="display:flex;gap:11px;margin-top:14px">
+    <button class="btnghost" style="flex:1" onclick="cerrar('dlg-promos')">Cancelar</button>
+    <button class="btn" style="flex:1" onclick="guardarPromos()">Guardar</button>
   </div>
 </dialog>
 
@@ -255,8 +265,6 @@
   <p class="mut">Se guarda solo en este navegador.</p>
   <label>Clave API</label>
   <input id="groq-key" type="password" placeholder="gsk_...">
-  <label>Modelo</label>
-  <input id="groq-model" value="llama-3.3-70b-versatile">
   <div style="display:flex;gap:10px;margin-top:16px">
     <button class="btnghost" style="flex:1" onclick="cerrar('dlg-groq')">Cancelar</button>
     <button class="btn" style="flex:1" onclick="guardarGroq()">Guardar clave</button>
@@ -264,6 +272,6 @@
 </dialog>
 
 <div id="toast"></div>
-<script type="module" src="js/app.js?v=5"></script>
+<script type="module" src="js/app.js?v=6"></script>
 </body>
 </html>

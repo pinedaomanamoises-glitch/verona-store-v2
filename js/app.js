@@ -221,35 +221,39 @@ window.guardarExtras=function(){
 window.configurarGroq=function(){
   $("menu").classList.add("hide");
   $("groq-key").value=localStorage.getItem("verona_groq_key")||"";
-  $("groq-model").value=localStorage.getItem("verona_groq_model")||"llama-3.3-70b-versatile";
   $("dlg-groq").showModal();
 };
 window.guardarGroq=function(){
   localStorage.setItem("verona_groq_key",$("groq-key").value.trim());
-  localStorage.setItem("verona_groq_model",$("groq-model").value.trim()||"llama-3.3-70b-versatile");
   cerrar("dlg-groq");toast("Clave de Groq guardada en este navegador");
 };
 async function interpretarGroq(texto){
   const key=localStorage.getItem("verona_groq_key");
-  const model=localStorage.getItem("verona_groq_model")||"llama-3.3-70b-versatile";
   const catalogo=estado.productos.map(p=>({id:p.id,nombre:p.nombre,categoria:p.categoria}));
-  const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{
-    method:"POST",
-    headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
-    body:JSON.stringify({model,temperature:0,response_format:{type:"json_object"},
-      messages:[
-        {role:"system",content:"Extrae pedidos de pastes de mensajes de clientes. Responde SOLO JSON: {\"cliente\":string,\"items\":[{\"id\":string,\"qty\":number}],\"avisos\":[string]}. Usa solo ids del catálogo. Cantidades en palabra y docena=12. Lo que no esté en el catálogo va en avisos, no lo inventes."},
-        {role:"user",content:"Catálogo: "+JSON.stringify(catalogo)+"\nMensaje: "+texto}
-      ]})
-  });
-  if(!r.ok)throw new Error("Groq "+r.status);
-  const data=await r.json();
-  const parsed=JSON.parse(data.choices[0].message.content);
-  const items={};
-  for(const i of parsed.items||[]){
-    if(prod(String(i.id)))items[String(i.id)]=Math.min(99,Math.max(1,Number(i.qty)||1));
+  const modelos=["llama-3.3-70b-versatile","llama-3.1-8b-instant","openai/gpt-oss-120b","openai/gpt-oss-20b"];
+  let ultimoError=null;
+  for(const model of modelos){
+    try{
+      const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+        body:JSON.stringify({model,temperature:0,response_format:{type:"json_object"},
+          messages:[
+            {role:"system",content:"Extrae pedidos de pastes de mensajes de clientes. Responde SOLO JSON: {\"cliente\":string,\"items\":[{\"id\":string,\"qty\":number}],\"avisos\":[string]}. Usa solo ids del catálogo. Cantidades en palabra y docena=12. Lo que no esté en el catálogo va en avisos, no lo inventes."},
+            {role:"user",content:"Catálogo: "+JSON.stringify(catalogo)+"\nMensaje: "+texto}
+          ]})
+      });
+      if(!r.ok)throw new Error("Groq "+r.status);
+      const data=await r.json();
+      const parsed=JSON.parse(data.choices[0].message.content);
+      const items={};
+      for(const i of parsed.items||[]){
+        if(prod(String(i.id)))items[String(i.id)]=Math.min(99,Math.max(1,Number(i.qty)||1));
+      }
+      return{cliente:parsed.cliente||"",items,avisos:parsed.avisos||[]};
+    }catch(e){ultimoError=e;}
   }
-  return{cliente:parsed.cliente||"",items,avisos:parsed.avisos||[]};
+  throw ultimoError||new Error("Groq no respondió");
 }
 window.interpretarMensaje=async function(){
   const texto=$("mensaje").value.trim();
@@ -265,6 +269,13 @@ window.interpretarMensaje=async function(){
   }
   const filas=Object.entries(preview.items).map(([id,q])=>
     `<div class="row"><span>${esc(prod(id).sabor||prod(id).nombre)}</span><b>${q}</b></div>`).join("");
+  const hayPedido=Object.keys(actual).length>0||!!editando;
+  if(!hayPedido){
+    if(preview.cliente)$("cliente").value=preview.cliente;
+    actual={...preview.items};renderResumen();
+    toast(preview.avisos.length?preview.avisos[0]:"Pedido cargado");
+    return;
+  }
   $("preview").innerHTML=`
     <p class="mut">Cliente detectado: <b style="color:var(--ink)">${esc(preview.cliente||"—")}</b></p>
     ${filas||'<p class="mut">Sin productos detectados.</p>'}
@@ -310,7 +321,62 @@ window.editarPlantilla=function(){
 window.administrarCategorias=function(){
   $("menu").classList.add("hide");renderCatalogo();$("dlg-categorias").showModal();
 };
-window.configurarPromos=function(){renderCatalogo();$("dlg-promos").showModal();};
+let promosTemp=[];
+window.configurarPromos=function(){
+  promosTemp=JSON.parse(JSON.stringify(estado.promociones));
+  renderPromosEditor();$("dlg-promos").showModal();
+};
+function renderPromosEditor(){
+  $("promos-editor").innerHTML=promosTemp.map((pr,i)=>`
+   <div class="prodcard">
+    <div class="row" style="border:0;padding-top:0">
+      <b style="font-size:16px">Promoción ${i+1}</b>
+      <span style="display:flex;gap:14px;align-items:center">
+        <label style="display:flex;gap:7px;align-items:center;margin:0;text-transform:none;letter-spacing:0;color:var(--ink);font-size:14px">
+          <input type="checkbox" ${pr.activa?"checked":""} style="width:20px;height:20px;accent-color:#e879f9"
+            onchange="promosTemp[${i}].activa=this.checked"> Activa</label>
+        <button class="link" style="color:var(--bad);font-size:18px" onclick="promosTemp.splice(${i},1);renderPromosEditor()">🗑</button>
+      </span>
+    </div>
+    <input value="${esc(pr.nombre)}" oninput="promosTemp[${i}].nombre=this.value" style="margin:8px 0">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
+      <select onchange="promosTemp[${i}].tipo=this.value;renderPromosEditor()">
+        <option value="cantidad_precio" ${pr.tipo==="cantidad_precio"?"selected":""}>Precio por cant</option>
+        <option value="porcentaje" ${pr.tipo==="porcentaje"?"selected":""}>Porcentaje</option>
+      </select>
+      <select onchange="promosTemp[${i}].categoria=this.value">
+        ${estado.categorias.map(c=>`<option ${pr.categoria===c?"selected":""}>${esc(c)}</option>`).join("")}
+      </select>
+    </div>
+    ${pr.tipo==="cantidad_precio"?`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
+      <div><label>Piezas</label><input type="number" value="${pr.cantidad}" oninput="promosTemp[${i}].cantidad=Number(this.value)"></div>
+      <div><label>Precio total $</label><input type="number" value="${pr.precio}" oninput="promosTemp[${i}].precio=Number(this.value)"></div>
+    </div>`:`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
+      <div><label>Porcentaje %</label><input type="number" value="${pr.porcentaje}" oninput="promosTemp[${i}].porcentaje=Number(this.value)"></div>
+      <div><label>Monto mínimo $</label><input type="number" value="${pr.minimo}" oninput="promosTemp[${i}].minimo=Number(this.value)"></div>
+    </div>`}
+   </div>`).join("");
+}
+window.renderPromosEditor=renderPromosEditor;
+Object.defineProperty(window,"promosTemp",{get:()=>promosTemp,set:v=>promosTemp=v});
+window.agregarPromoTemp=function(){
+  promosTemp.push({id:"promo_"+Date.now(),nombre:"",tipo:"cantidad_precio",categoria:estado.categorias[0]||"Pastes",cantidad:3,precio:70,porcentaje:10,minimo:250,activa:true});
+  renderPromosEditor();
+};
+window.restablecerPromos=function(){
+  promosTemp=[
+    {id:"promo_1",nombre:"4 pastes por $90",tipo:"cantidad_precio",categoria:"Pastes",cantidad:4,precio:90,porcentaje:0,minimo:0,activa:true},
+    {id:"promo_2",nombre:"5 pastes por $110",tipo:"cantidad_precio",categoria:"Pastes",cantidad:5,precio:110,porcentaje:0,minimo:0,activa:true},
+    {id:"promo_3",nombre:"6 Pastes por $130",tipo:"cantidad_precio",categoria:"Pastes",cantidad:6,precio:130,porcentaje:0,minimo:0,activa:true}
+  ];
+  renderPromosEditor();
+};
+window.guardarPromos=function(){
+  estado.promociones=promosTemp.filter(pr=>pr.nombre.trim());
+  cerrar("dlg-promos");persistir();renderResumen();toast("Promociones guardadas");
+};
 window.guardarPlantilla=function(){
   estado.plantilla=$("plantilla").value;cerrar("dlg-plantilla");persistir();renderPanadero();toast("Plantilla guardada");
 };
