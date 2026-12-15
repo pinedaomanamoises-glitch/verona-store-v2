@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verona Store v2 — Gestor de Pedidos</title>
+<style>
+:root{--morado:#6d28d9;--morado2:#8b5cf6;--fondo:#f5f3ff;--tarjeta:#fff;--texto:#1f2937;--gris:#6b7280;--borde:#e5e7eb;--verde:#059669;--rojo:#dc2626}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--fondo);color:var(--texto)}
+header{background:linear-gradient(135deg,var(--morado),var(--morado2));color:#fff;padding:16px}
+header h1{margin:0;font-size:24px}header p{margin:2px 0 0;opacity:.9;font-size:13px}
+nav{display:flex;gap:8px;padding:10px 12px;position:sticky;top:0;background:var(--fondo);z-index:5}
+nav button{flex:1;padding:11px;border:1px solid var(--borde);border-radius:12px;background:#fff;font-weight:600;cursor:pointer}
+nav button.activo{background:var(--morado);color:#fff;border-color:var(--morado)}
+main{padding:0 12px 110px;max-width:900px;margin:auto}
+.tarjeta{background:var(--tarjeta);border:1px solid var(--borde);border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+h2{margin:0 0 10px;font-size:17px}label{font-size:13px;color:var(--gris);display:block;margin:8px 0 4px}
+input,textarea,select{width:100%;padding:11px;border:1px solid var(--borde);border-radius:10px;font-size:15px;background:#fff}
+button{cursor:pointer}.btn{background:var(--morado);color:#fff;border:0;border-radius:12px;padding:12px 16px;font-weight:700;width:100%}
+.btn2{background:#ede9fe;color:var(--morado);border:0;border-radius:10px;padding:9px 12px;font-weight:700}
+.btn-rojo{background:#fee2e2;color:var(--rojo);border:0;border-radius:10px;padding:9px 12px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.prod{border:1px solid var(--borde);border-radius:12px;padding:10px;background:#fff;text-align:left}
+.prod b{display:block;font-size:14px}.prod span{color:var(--gris);font-size:12px}
+.fila{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--borde)}
+.step{display:flex;align-items:center;gap:8px}.step button{width:34px;height:34px;border-radius:50%;border:1px solid var(--borde);background:#fff;font-size:18px}
+.total{font-size:20px;font-weight:800}.verde{color:var(--verde)}.gris{color:var(--gris);font-size:13px}
+.badge{background:#ede9fe;color:var(--morado);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
+.oculto{display:none}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid var(--borde);text-align:left}
+.metricas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.metrica{background:#ede9fe;border-radius:12px;padding:10px;text-align:center}
+.metrica b{display:block;font-size:18px;color:var(--morado)}
+#barra{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--borde);padding:10px 12px;display:flex;gap:10px;align-items:center}
+#barra .btn{width:auto;flex:1}
+dialog{border:0;border-radius:16px;padding:18px;max-width:92vw;width:520px}dialog::backdrop{background:rgba(0,0,0,.45)}
+</style>
+</head>
+<body>
+<header><h1>Verona</h1><p>Control de ventas y pedidos · v2</p></header>
+<nav>
+  <button id="tab-pedidos" class="activo" onclick="ver('pedidos')">Pedidos</button>
+  <button id="tab-panadero" onclick="ver('panadero')">Para Panadero</button>
+  <button id="tab-catalogo" onclick="ver('catalogo')">Catálogo</button>
+</nav>
+<main>
+<section id="vista-pedidos">
+  <div class="tarjeta">
+    <h2>Intérprete de pedidos</h2>
+    <p class="gris">Pega el mensaje de WhatsApp, por ejemplo: “Hola, me das 3 pastes de hawaino y 2 de nutella a nombre de Carlos”.</p>
+    <textarea id="mensaje" rows="3" placeholder="Pega aquí el mensaje del cliente…"></textarea>
+    <div style="height:8px"></div><button class="btn" onclick="interpretar()">Interpretar mensaje</button>
+    <p id="aviso" class="gris"></p>
+  </div>
+  <div class="tarjeta">
+    <h2 id="titulo-form">Nuevo pedido</h2>
+    <label>Nombre del cliente *</label><input id="cliente" placeholder="Nombre del cliente">
+    <label>Agregar pastes</label><div class="grid" id="grid-productos"></div>
+    <h2 style="margin-top:14px">Resumen</h2><div id="resumen"></div>
+    <div class="fila"><span>Promoción automática</span><b id="promo-nombre" class="verde">—</b></div>
+    <div class="fila"><span>Ahorro</span><b id="ahorro" class="verde">$0</b></div>
+    <div class="fila"><span class="total">Total a cobrar</span><span class="total" id="total">$0</span></div>
+  </div>
+  <div class="tarjeta">
+    <h2>Pedidos guardados <span class="badge" id="conteo"></span></h2>
+    <div id="lista-pedidos"></div>
+    <div style="height:10px"></div>
+    <button class="btn-rojo" style="width:100%" onclick="reiniciarDia()">Reiniciar día</button>
+    <p class="gris">Al reiniciar el día se borran los pedidos y “Extras” vuelve a sus cantidades por defecto.</p>
+  </div>
+</section>
+
+<section id="vista-panadero" class="oculto">
+  <div class="tarjeta"><h2>Consolidado del día</h2>
+    <div class="metricas">
+      <div class="metrica"><span class="gris">Venta esperada</span><b id="m-venta">$0</b></div>
+      <div class="metrica"><span class="gris">Costo panadero</span><b id="m-costo">$0</b></div>
+      <div class="metrica"><span class="gris">Ganancia est.</span><b id="m-ganancia">$0</b></div>
+    </div>
+    <div style="height:10px"></div><div id="tabla-panadero"></div>
+  </div>
+  <div class="tarjeta"><h2>Reporte para WhatsApp</h2>
+    <textarea id="reporte" rows="10" readonly></textarea>
+    <div style="height:8px"></div><button class="btn" onclick="copiarReporte()">Copiar reporte</button>
+  </div>
+</section>
+
+<section id="vista-catalogo" class="oculto">
+  <div class="tarjeta"><h2>Catálogo</h2><div id="lista-catalogo"></div></div>
+  <div class="tarjeta"><h2>Promociones configuradas</h2><div id="lista-promos"></div>
+  <p class="gris">La app aplica automáticamente la mejor combinación posible según la cantidad de pastes. Edita las promociones en el código, constante PROMOCIONES, o pide una actualización.</p></div>
+</section>
+</main>
+
+<div id="barra"><div><div class="gris">Total</div><b id="barra-total">$0</b></div>
+<button class="btn" onclick="guardarPedido()">Guardar pedido</button></div>
+
+<dialog id="dlg-extras">
+  <h2>Editar Extras</h2>
+  <p class="gris">Ajusta la cantidad de cada sabor. Se venden a $25 sin promoción.</p>
+  <div id="extras-editor"></div>
+  <label><input type="checkbox" id="extras-predeterminado" style="width:auto"> Dejar estas cantidades como predeterminadas al reiniciar el día</label>
+  <div style="display:flex;gap:8px;margin-top:12px">
+    <button class="btn2" style="flex:1" onclick="document.getElementById('dlg-extras').close()">Cancelar</button>
+    <button class="btn" style="flex:1" onclick="guardarExtras()">Guardar Extras</button>
+  </div>
+</dialog>
+
+<script>
+const PRODUCTOS_BASE=[
+ ['Frutos Rojos'],['Piña con Queso'],['Fresa con Queso'],['Zarzamora con Queso'],['Crema Pastelera'],
+ ['Arroz con Leche'],['Manzana con Queso'],['Nutella'],['Cajeta'],['Hawaino'],['Pepperoni'],
+ ['Jamón a la Crema'],['Picadillo'],['Choriqueso'],['Salchicha a la Crema'],['Frijol con Chorizo'],
+ ['Mole'],['3 Quesos'],['Tinga de Pollo'],['Papa con Carne']
+].map((p,i)=>({id:String(i+1),nombre:'Paste de '+p[0],sabor:p[0],costo:14,precio:25}));
+// Promociones actuales configuradas. Editar aquí para cambiarlas.
+const PROMOCIONES=[
+ {nombre:'4 pastes por $90',cantidad:4,precio:90},
+ {nombre:'5 pastes por $110',cantidad:5,precio:110},
+ {nombre:'6 pastes por $130',cantidad:6,precio:130}
+];
+const PRECIO=25, COSTO=14;
+let estado=cargar();
+let actual={}; // id -> cantidad, pedido en curso
+let editandoId=null, extrasTemp={};
+
+function cargar(){
+  try{const e=JSON.parse(localStorage.getItem('verona_v2'));if(e&&e.pedidos)return e;}catch(_){}
+  const e={pedidos:[],extrasDefault:Object.fromEntries(PRODUCTOS_BASE.map(p=>[p.id,1]))};
+  e.pedidos=[pedidoExtras(e.extrasDefault)];guardar(e);return e;
+}
+function guardar(e){localStorage.setItem('verona_v2',JSON.stringify(e||estado));}
+function pedidoExtras(cantidades){
+  return {id:'extras',cliente:'Extras',esExtras:true,entregado:false,
+    items:Object.entries(cantidades).filter(([,q])=>q>0).map(([id,q])=>({id,q}))};
+}
+function prod(id){return PRODUCTOS_BASE.find(p=>p.id===id);}
+function dinero(n){return '$'+n.toFixed(2).replace(/\.00$/,'');}
+// Mejor promoción: programación dinámica, combina/repite grupos y deja el resto a $25.
+function mejorPromo(n){
+  const dp=[{costo:0,detalle:[]}];
+  for(let i=1;i<=n;i++){
+    let mejor={costo:dp[i-1].costo+PRECIO,detalle:dp[i-1].detalle};
+    for(const pr of PROMOCIONES){
+      if(i>=pr.cantidad){
+        const c=dp[i-pr.cantidad].costo+pr.precio;
+        if(c<mejor.costo)mejor={costo:c,detalle:[...dp[i-pr.cantidad].detalle,pr.nombre]};
+      }
+    }
+    dp.push(mejor);
+  }
+  return {total:dp[n].costo,ahorro:n*PRECIO-dp[n].costo,detalle:dp[n].detalle};
+}
+function totalesPedido(p){
+  const piezas=p.items.reduce((s,i)=>s+i.q,0);
+  if(p.esExtras)return{piezas,total:piezas*PRECIO,ahorro:0,detalle:['Sin promoción']};
+  const m=mejorPromo(piezas);return{piezas,total:m.total,ahorro:m.ahorro,detalle:m.detalle};
+}
+function ver(v){
+  for(const x of['pedidos','panadero','catalogo']){
+    document.getElementById('vista-'+x).classList.toggle('oculto',x!==v);
+    document.getElementById('tab-'+x).classList.toggle('activo',x===v);
+  }
+  if(v==='panadero')renderPanadero();
+}
+function renderProductos(){
+  document.getElementById('grid-productos').innerHTML=PRODUCTOS_BASE.map(p=>
+    `<button class="prod" onclick="sumar('${p.id}')"><b>${p.sabor}</b><span>$${p.precio} · en pedido: ${actual[p.id]||0}</span></button>`).join('');
+}
+function sumar(id){actual[id]=(actual[id]||0)+1;renderResumen();}
+function cambiar(id,d){actual[id]=Math.max(0,(actual[id]||0)+d);if(!actual[id])delete actual[id];renderResumen();}
+function renderResumen(){
+  renderProductos();
+  const items=Object.entries(actual);
+  document.getElementById('resumen').innerHTML=items.length?items.map(([id,q])=>
+    `<div class="fila"><span>${prod(id).nombre}</span><span class="step">
+     <button onclick="cambiar('${id}',-1)">−</button><b>${q}</b><button onclick="cambiar('${id}',1)">+</button></span></div>`).join('')
+    :'<p class="gris">No se han añadido productos aún.</p>';
+  const piezas=items.reduce((s,[,q])=>s+q,0),m=mejorPromo(piezas);
+  document.getElementById('promo-nombre').textContent=m.detalle.length?m.detalle.join(' + '):'Sin promoción';
+  document.getElementById('ahorro').textContent=dinero(m.ahorro);
+  document.getElementById('total').textContent=dinero(m.total);
+  document.getElementById('barra-total').textContent=dinero(m.total);
+}
+function renderPedidos(){
+  document.getElementById('conteo').textContent=estado.pedidos.length;
+  document.getElementById('lista-pedidos').innerHTML=estado.pedidos.map(p=>{
+    const t=totalesPedido(p);
+    return `<div class="fila"><div><b>${p.cliente}</b> ${p.esExtras?'<span class="badge">Por defecto</span>':''}
+      ${p.entregado?'<span class="badge">Entregado</span>':''}
+      <div class="gris">${t.piezas} pzas · ${t.detalle.join(' + ')||'Sin promoción'} · ${dinero(t.total)}</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+      ${p.esExtras?'<button class="btn2" onclick="abrirExtras()">Editar Extras</button>':
+        `<button class="btn2" onclick="editarPedido('${p.id}')">Editar</button>
+         <button class="btn2" onclick="entregar('${p.id}')">${p.entregado?'Reabrir':'Entregar'}</button>
+         <button class="btn-rojo" onclick="borrarPedido('${p.id}')">Eliminar</button>`}
+      </div></div>`;}).join('')||'<p class="gris">Sin pedidos.</p>';
+}
+function guardarPedido(){
+  const cliente=document.getElementById('cliente').value.trim();
+  const items=Object.entries(actual).map(([id,q])=>({id,q}));
+  if(!cliente)return alert('Escribe el nombre del cliente.');
+  if(!items.length)return alert('Agrega al menos un paste.');
+  if(editandoId){
+    const p=estado.pedidos.find(x=>x.id===editandoId);p.cliente=cliente;p.items=items;editandoId=null;
+    document.getElementById('titulo-form').textContent='Nuevo pedido';
+  }else estado.pedidos.push({id:Date.now().toString(),cliente,entregado:false,items});
+  actual={};document.getElementById('cliente').value='';guardar();renderResumen();renderPedidos();
+}
+function editarPedido(id){
+  const p=estado.pedidos.find(x=>x.id===id);editandoId=id;
+  document.getElementById('cliente').value=p.cliente;
+  actual=Object.fromEntries(p.items.map(i=>[i.id,i.q]));
+  document.getElementById('titulo-form').textContent='Editar pedido';
+  renderResumen();window.scrollTo({top:0,behavior:'smooth'});
+}
+function entregar(id){const p=estado.pedidos.find(x=>x.id===id);p.entregado=!p.entregado;guardar();renderPedidos();}
+function borrarPedido(id){if(confirm('¿Eliminar este pedido?')){estado.pedidos=estado.pedidos.filter(x=>x.id!==id);guardar();renderPedidos();}}
+function reiniciarDia(){
+  if(!confirm('¿Reiniciar el día? Se borran los pedidos y Extras vuelve a sus cantidades por defecto.'))return;
+  estado.pedidos=[pedidoExtras(estado.extrasDefault)];actual={};editandoId=null;
+  document.getElementById('cliente').value='';guardar();renderResumen();renderPedidos();
+}
+function abrirExtras(){
+  const ex=estado.pedidos.find(p=>p.esExtras);
+  extrasTemp=Object.fromEntries(PRODUCTOS_BASE.map(p=>[p.id,0]));
+  if(ex)for(const i of ex.items)extrasTemp[i.id]=i.q;
+  renderExtrasEditor();document.getElementById('dlg-extras').showModal();
+}
+function renderExtrasEditor(){
+  document.getElementById('extras-editor').innerHTML=PRODUCTOS_BASE.map(p=>
+    `<div class="fila"><span>${p.sabor}</span><span class="step">
+     <button onclick="extrasTemp['${p.id}']=Math.max(0,extrasTemp['${p.id}']-1);renderExtrasEditor()">−</button>
+     <b>${extrasTemp[p.id]}</b>
+     <button onclick="extrasTemp['${p.id}']++;renderExtrasEditor()">+</button></span></div>`).join('');
+}
+function guardarExtras(){
+  const nuevo=pedidoExtras(extrasTemp);
+  const i=estado.pedidos.findIndex(p=>p.esExtras);
+  if(i>=0)estado.pedidos[i]=nuevo;else estado.pedidos.unshift(nuevo);
+  if(document.getElementById('extras-predeterminado').checked)estado.extrasDefault={...extrasTemp};
+  guardar();document.getElementById('dlg-extras').close();renderPedidos();
+}
+function normalizar(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function interpretar(){
+  const texto=document.getElementById('mensaje').value, t=normalizar(texto);
+  const numeros={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10};
+  const encontrados={};
+  for(const p of PRODUCTOS_BASE){
+    const clave=normalizar(p.sabor).replace(' de ',' ').split(' ')[0];
+    const re=new RegExp('(\\d+|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)?\\s*(?:pastes?\\s*(?:de\\s*)?)?'+clave);
+    const m=t.match(re);
+    if(m&&t.includes(clave))encontrados[p.id]=m[1]?(parseInt(m[1])||numeros[m[1]]||1):1;
+  }
+  const nombre=texto.match(/a nombre de\s+([A-Za-zÁÉÍÓÚáéíóúñÑ]+)/i)||texto.match(/para\s+([A-ZÁÉÍÓÚ][a-záéíóúñ]+)/);
+  if(nombre)document.getElementById('cliente').value=nombre[1];
+  actual={...actual,...encontrados};renderResumen();
+  const n=Object.keys(encontrados).length;
+  document.getElementById('aviso').textContent=n?`Detecté ${n} sabor(es). Revisa cantidades y guarda el pedido.`:'No detecté sabores. Revisa el mensaje o agrega los pastes manualmente.';
+}
+function renderPanadero(){
+  const tot={};let venta=0,costo=0;
+  for(const p of estado.pedidos){
+    venta+=totalesPedido(p).total;
+    for(const i of p.items){tot[i.id]=(tot[i.id]||0)+i.q;costo+=i.q*COSTO;}
+  }
+  document.getElementById('m-venta').textContent=dinero(venta);
+  document.getElementById('m-costo').textContent=dinero(costo);
+  document.getElementById('m-ganancia').textContent=dinero(venta-costo);
+  const filas=Object.entries(tot).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('tabla-panadero').innerHTML=filas.length?
+    '<table><tr><th>Producto</th><th>Piezas</th><th>Costo</th><th>Venta</th></tr>'+
+    filas.map(([id,q])=>`<tr><td>${prod(id).sabor}</td><td>${q}</td><td>${dinero(q*COSTO)}</td><td>${dinero(q*PRECIO)}</td></tr>`).join('')+'</table>'
+    :'<p class="gris">No hay pedidos guardados hoy.</p>';
+  const piezas=filas.reduce((s,[,q])=>s+q,0);
+  document.getElementById('reporte').value=
+`Verona — Pedido para panadero
+Fecha: ${new Date().toLocaleDateString('es-MX')}
+Pastes: ${piezas} pzas
+Costo total: ${dinero(costo)}
+Venta esperada: ${dinero(venta)}
+
+`+filas.map(([id,q])=>`• ${prod(id).sabor}: ${q}`).join('\n');
+}
+function copiarReporte(){
+  const r=document.getElementById('reporte');r.select();
+  navigator.clipboard?.writeText(r.value).then(()=>alert('Reporte copiado.')).catch(()=>document.execCommand('copy'));
+}
+function renderCatalogo(){
+  document.getElementById('lista-catalogo').innerHTML=PRODUCTOS_BASE.map(p=>
+    `<div class="fila"><span>${p.nombre}</span><span class="gris">Costo $${p.costo} · Venta $${p.precio}</span></div>`).join('');
+  document.getElementById('lista-promos').innerHTML=PROMOCIONES.map(p=>
+    `<div class="fila"><span>${p.nombre}</span><b>${dinero(p.precio)}</b></div>`).join('');
+}
+renderResumen();renderPedidos();renderCatalogo();
+</script>
+</body>
+</html>
