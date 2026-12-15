@@ -64,10 +64,10 @@ export function consolidado(estado){
 
 export function reportePanadero(estado){
   const c=consolidado(estado);
-  const fecha=new Date().toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"});
-  const categorias=Object.entries(c.porCategoria).map(([k,v])=>`${k}: ${v} pzas`).join("\n");
+  const fecha=new Date().toLocaleDateString("es-MX");
+  const categorias=Object.entries(c.porCategoria).map(([k,v])=>`• ${k}: ${v} pzas`).join("\n");
   const productos=Object.values(c.porProducto).sort((a,b)=>b.qty-a.qty)
-    .map(p=>`• ${p.nombre}: ${p.qty}`).join("\n");
+    .map(p=>`• ${p.qty} pzas — ${p.nombre}`).join("\n");
   return estado.plantilla
     .replaceAll("{fecha}",fecha)
     .replaceAll("{categorias_piezas}",categorias)

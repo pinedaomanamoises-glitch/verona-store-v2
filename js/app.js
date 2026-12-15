@@ -28,14 +28,14 @@ document.addEventListener("click",e=>{
 });
 
 function renderCategorias(){
-  const iconos={"Pastes":"🥐","Pan de muerto":"🍞","Pizzas":"🍕"};
+  const iconos={};
   $("categorias").innerHTML=estado.categorias.map(c=>{
     const n=estado.productos.filter(p=>p.categoria===c).length;
     const sel=Object.entries(actual).filter(([id])=>prod(id)&&prod(id).categoria===c)
       .reduce((s,[,q])=>s+q,0);
     return`<button class="cat" onclick="abrirCategoria('${esc(c)}')">
-      <span class="big">${iconos[c]||"🧺"}</span><b>${esc(c)}</b>
-      <span>${n} producto(s)${sel?` · <b style="color:#d8b4fe">${sel} en la orden</b>`:""}</span></button>`;
+      <span class="ic">🌾</span><b>${esc(c)}</b>
+      <span>${n} productos${sel?` · <b style="color:#d8b4fe">${sel} en la orden</b>`:""}</span></button>`;
   }).join("");
 }
 window.abrirCategoria=function(c){
@@ -66,38 +66,24 @@ function renderResumen(){
       <span class="mut">${i.qty} × ${dinero(i.precio)}</span></span>
       <span class="step"><button onclick="cambiar('${i.productoId}',-1)">−</button>
       <b>${i.qty}</b><button onclick="cambiar('${i.productoId}',1)">+</button></span></div>`).join("")
-    :'<p class="mut">No se han añadido productos aún. Toca una categoría para agregar.</p>';
+    :'<p class="mut" style="text-align:center;font-style:italic;padding:14px 0">No se han añadido productos aún.</p>';
   renderPromos();
   const t=totalesPedido({items,promocion:promoSel},estado);
-  $("ahorro").textContent=dinero(t.ahorro);
+  $("resumen-pzas").textContent=`${t.piezas} pzas`;
   $("total").textContent=dinero(t.total);
-  $("bar-total").textContent=`TOTAL · ${t.piezas} PZAS ${dinero(t.total)}`;
+  $("bar-pzas").textContent=`TOTAL · ${t.piezas} PZAS`;
+  $("bar-total").textContent=dinero(t.total);
 }
 function renderPromos(){
   const items=itemsActuales(),piezas=items.reduce((s,i)=>s+i.qty,0);
   const subtotal=items.reduce((s,i)=>s+i.qty*i.precio,0);
-  const auto=totalesPedido({items,promocion:"automatica"},estado);
-  let html=`
-   <label class="promoopt ${promoSel==="automatica"?"sel":""}">
-     <input type="radio" name="promo" ${promoSel==="automatica"?"checked":""}
-       onchange="promoSel='automatica';renderResumen()">
-     <span><b>Automática (mejor posible)</b><br>
-     <span class="mut">${auto.detalle.join(" + ")||"Sin promoción aplicable"} · ${dinero(auto.total)}</span></span></label>
-   <label class="promoopt ${promoSel==="sin"?"sel":""}">
-     <input type="radio" name="promo" ${promoSel==="sin"?"checked":""}
-       onchange="promoSel='sin';renderResumen()">
-     <span><b>Sin promoción</b><br><span class="mut">${dinero(subtotal)}</span></span></label>`;
+  let html=`<option value="automatica" ${promoSel==="automatica"?"selected":""}>Automática · mejor promoción</option>
+    <option value="sin" ${promoSel==="sin"?"selected":""}>Sin promoción</option>`;
   for(const pr of estado.promociones){
     const elegible=pr.activa&&(pr.tipo==="cantidad_precio"?piezas>=pr.cantidad:subtotal>=pr.minimo);
-    const motivo=!pr.activa?"Desactivada":pr.tipo==="cantidad_precio"
-      ?`Necesita ${pr.cantidad} piezas (van ${piezas})`:`Necesita ${dinero(pr.minimo)} (van ${dinero(subtotal)})`;
-    html+=`<label class="promoopt ${promoSel===pr.id?"sel":""}" style="${elegible?"":"opacity:.55"}">
-      <input type="radio" name="promo" ${promoSel===pr.id?"checked":""} ${elegible?"":"disabled"}
-        onchange="promoSel='${pr.id}';renderResumen()">
-      <span><b>${esc(pr.nombre)}</b><br>
-      <span class="mut">${elegible?"Disponible":motivo}</span></span></label>`;
+    html+=`<option value="${pr.id}" ${promoSel===pr.id?"selected":""} ${elegible?"":"disabled"}>${esc(pr.nombre)}${elegible?"":" (no aplica aún)"}</option>`;
   }
-  $("promos-sel").innerHTML=html;
+  $("promo-select").innerHTML=html;
 }
 window.promoSelSet=function(v){promoSel=v;renderResumen();};
 Object.defineProperty(window,"promoSel",{get:()=>promoSel,set:v=>promoSel=v});
@@ -111,7 +97,7 @@ window.guardarPedido=function(){
     p.cliente=cliente;p.items=items;p.promocion=promoSel;editando=null;
     $("titulo-form").textContent="Nuevo Pedido";toast("Pedido actualizado");
   }else{
-    estado.pedidos.push({id:Date.now().toString(),cliente,entregado:false,items,promocion:promoSel});
+    estado.pedidos.push({id:Date.now().toString(),cliente,entregado:false,items,promocion:promoSel,hora:new Date().toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"})});
     toast("Pedido guardado");
   }
   actual={};promoSel="automatica";$("cliente").value="";
@@ -149,25 +135,31 @@ window.reiniciarDia=function(){
 
 function renderPedidos(){
   $("badge-panadero").textContent=estado.pedidos.length;
+  $("conteo").textContent=estado.pedidos.length;
+  const ex=estado.pedidos.find(p=>p.esExtras);
+  if(ex){const t=totalesPedido(ex,estado);
+    $("extras-card").innerHTML=`<div class="extrascard">
+      <div style="flex:1"><h3>Extras por defecto · ${t.piezas} pzas · ${dinero(t.total)}</h3>
+      <div class="mut">Pastes ya almacenados a $25 sin promoción. Al reiniciar el día vuelven a sus cantidades por defecto.</div></div>
+      <button class="btnamber" onclick="abrirExtras()">✎ Editar Extras</button></div>`;
+  }else $("extras-card").innerHTML="";
   $("lista").innerHTML=estado.pedidos.map(p=>{
     const t=totalesPedido(p,estado);
     return`<div class="orderwrap">
       <div class="swbg"><span class="l">✓ Entregar</span><span class="r">Eliminar 🗑</span></div>
       <div class="order ${p.entregado?"done":""}" data-id="${p.id}" onclick="verTicket('${p.id}')">
-        <div class="row" style="border:0;padding:0"><h3>${esc(p.cliente)}</h3><b>${dinero(t.total)}</b></div>
-        <div class="mut">${t.piezas} piezas · ${t.detalle.join(" + ")||"Sin promoción"}
-          ${p.esExtras?'· <span class="badge">Por defecto</span>':""}
-          ${p.entregado?'· <span class="badge ok">Entregado</span>':""}</div>
-        <div class="mut">${p.items.map(i=>`${i.qty} ${esc(prod(i.productoId)?.sabor||i.nombre)}`).join(" · ")}</div>
+        <span class="precio">${dinero(t.total)}</span>
+        <h3>${esc(p.cliente)}</h3>
+        ${p.esExtras?' <span class="badge amber">Por defecto</span>':""}
+        <div style="margin:9px 0"><span class="badge pend">${p.entregado?"Entregado":"Pendiente"}</span></div>
+        <div class="mut">${p.hora?esc(p.hora)+" · ":""}${t.piezas} pzas${t.detalle.length&&!p.esExtras?" · "+esc(t.detalle.join(" + ")):""}</div>
         <div class="actions" onclick="event.stopPropagation()">
-        ${p.esExtras?`<button class="btn2" onclick="abrirExtras()">Editar Extras</button>
-                      <button class="btnghost" onclick="verTicket('${p.id}')">Ticket</button>`
+        ${p.esExtras?`<button class="btnghost" onclick="verTicket('${p.id}')">Ticket</button>`
           :`<button class="btnghost" onclick="verTicket('${p.id}')">Ticket</button>
             <button class="btn2" onclick="editarPedido('${p.id}')">Editar</button>
             <button class="btn2" onclick="entregar('${p.id}')">${p.entregado?"Reabrir":"Entregar"}</button>
             <button class="btnbad" onclick="borrarPedido('${p.id}')">Eliminar</button>`}
         </div>
-        <div class="mut" style="margin-top:8px">Desliza → entregar · ← eliminar · toca para ticket</div>
       </div></div>`;}).join("")||'<p class="mut">Sin pedidos guardados.</p>';
   for(const el of document.querySelectorAll(".order"))activarSwipe(el);
 }
@@ -251,33 +243,57 @@ function renderPanadero(){
   $("m-venta").textContent=dinero(c.venta);
   $("m-costo").textContent=dinero(c.costo);
   $("m-ganancia").textContent=dinero(c.ganancia);
-  const filas=Object.values(c.porProducto).sort((a,b)=>b.qty-a.qty);
-  $("tabla").innerHTML=filas.length?
-    `<table><tr><th>Producto</th><th>Pzas</th><th>Costo</th><th>Venta</th></tr>`+
-    filas.map(p=>`<tr><td>${esc(p.nombre)}</td><td><b>${p.qty}</b></td>
-      <td>${dinero(p.costo)}</td><td>${dinero(p.venta)}</td></tr>`).join("")+"</table>"
+  const filas=Object.values(c.porProducto);
+  $("tabla").innerHTML=filas.length?filas.map(p=>`
+    <div class="prodrow">
+      <span class="badge" style="float:right;text-transform:none;font-size:14px">${p.qty} pzas</span>
+      <h3>${esc(p.nombre)}</h3>
+      <div class="mut">${esc(p.categoria)}</div>
+      <div class="cols">
+        <div><small>Costo unit.</small><b>${dinero(p.qty?p.costo/p.qty:0)}</b></div>
+        <div><small>Costo total</small><b>${dinero(p.costo)}</b></div>
+        <div><small>Venta acum.</small><b>${dinero(p.venta)}</b></div>
+      </div></div>`).join("")
     :'<p class="mut">No hay pedidos guardados hoy.</p>';
-  $("reporte").value=reportePanadero(estado);
-  $("plantilla").value=estado.plantilla;
+  $("reporte").textContent=reportePanadero(estado);
 }
 window.copiarReporte=function(){
-  const r=$("reporte");r.select();
-  if(navigator.clipboard)navigator.clipboard.writeText(r.value).then(()=>toast("Reporte copiado"));
-  else{document.execCommand("copy");toast("Reporte copiado");}
+  const texto=reportePanadero(estado);
+  if(navigator.clipboard)navigator.clipboard.writeText(texto).then(()=>toast("Mensaje copiado para WhatsApp"));
+  else toast("No se pudo copiar");
 };
+window.editarPlantilla=function(){
+  $("menu").classList.add("hide");$("plantilla").value=estado.plantilla;
+  $("dlg-plantilla").showModal();
+};
+window.administrarCategorias=function(){
+  $("menu").classList.add("hide");renderCatalogo();$("dlg-categorias").showModal();
+};
+window.configurarPromos=function(){renderCatalogo();$("dlg-promos").showModal();};
 window.guardarPlantilla=function(){
-  estado.plantilla=$("plantilla").value;persistir();renderPanadero();toast("Plantilla guardada");
+  estado.plantilla=$("plantilla").value;cerrar("dlg-plantilla");persistir();renderPanadero();toast("Plantilla guardada");
 };
 
+let filtroCat="Todos";
+window.filtrarCat=function(c){filtroCat=c;renderCatalogo();};
 function renderCatalogo(){
-  $("catalogo").innerHTML=estado.productos.map(p=>`
-    <div class="row"><span><b>${esc(p.nombre)}</b><br>
-      <span class="mut">${esc(p.categoria)} · costo ${dinero(p.costo)} · venta ${dinero(p.precio)}</span></span>
-      <span style="display:flex;gap:6px">
-        <button class="btn2" onclick="editarProducto('${p.id}')">Editar</button>
-        <button class="btnbad" onclick="borrarProducto('${p.id}')">🗑</button></span></div>`).join("");
+  $("conteo-prod").textContent=`${estado.productos.length} productos`;
+  $("filtros").innerHTML=["Todos",...estado.categorias].map(c=>
+    `<button class="chip ${filtroCat===c?"on":""}" onclick="filtrarCat('${esc(c)}')">${esc(c)}</button>`).join("");
+  const lista=estado.productos.filter(p=>filtroCat==="Todos"||p.categoria===filtroCat);
+  $("catalogo").innerHTML=lista.map(p=>`
+    <div class="prodcard">
+      <span class="badge" style="float:right">${esc(p.categoria)}</span>
+      <h3>${esc(p.nombre)}</h3>
+      <div class="row"><span class="mut">Costo:</span><span>${dinero(p.costo)}</span></div>
+      <div class="row"><span class="mut">Venta:</span><b>${dinero(p.precio)}</b></div>
+      <div class="row"><span class="mut">Ganancia por pieza:</span><b style="color:var(--ok)">${dinero(p.precio-p.costo)}</b></div>
+      <div class="actions">
+        <button class="btn2" onclick="editarProducto('${p.id}')">✎ Editar</button>
+        <button class="btnbad" onclick="borrarProducto('${p.id}')">🗑 Eliminar</button>
+      </div></div>`).join("")||'<p class="mut">Sin productos en esta categoría.</p>';
   $("categorias-lista").innerHTML=estado.categorias.map(c=>`
-    <div class="row"><span><b>${esc(c)}</b> <span class="mut">${estado.productos.filter(p=>p.categoria===c).length} producto(s)</span></span>
+    <div class="row"><span><b>${esc(c)}</b> <span class="mut">${estado.productos.filter(p=>p.categoria===c).length} productos</span></span>
     <button class="btnbad" onclick="borrarCategoria('${esc(c)}')">Eliminar</button></div>`).join("");
   $("promos-lista").innerHTML=estado.promociones.map(pr=>`
     <div class="row"><span><b>${esc(pr.nombre)}</b><br>
@@ -285,8 +301,18 @@ function renderCatalogo(){
       <span style="display:flex;gap:6px">
         <button class="btn2" onclick="editarPromo('${pr.id}')">Editar</button>
         <button class="btnbad" onclick="borrarPromo('${pr.id}')">🗑</button></span></div>`).join("");
-  $("prod-categoria").innerHTML=estado.categorias.map(c=>`<option>${esc(c)}</option>`).join("");
+  const opciones=estado.categorias.map(c=>`<option>${esc(c)}</option>`).join("");
+  $("prod-categoria").innerHTML=opciones;
+  $("np-categoria").innerHTML=opciones;
 }
+window.guardarNuevoProducto=function(){
+  const nombre=$("np-nombre").value.trim();
+  if(!nombre)return toast("Escribe el nombre del producto");
+  estado.productos.push({id:Date.now().toString(),nombre,
+    sabor:nombre.replace(/^Paste de /,""),categoria:$("np-categoria").value,
+    costo:Number($("np-costo").value)||0,precio:Number($("np-precio").value)||0});
+  $("np-nombre").value="";persistir();renderCatalogo();renderResumen();toast("Producto guardado");
+};
 window.editarProducto=function(id){
   const p=prod(id);$("prod-id").value=id;$("prod-nombre").value=p.nombre;
   $("prod-categoria").value=p.categoria;$("prod-costo").value=p.costo;$("prod-precio").value=p.precio;

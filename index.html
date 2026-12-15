@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Verona — Control de Ventas y Pedidos</title>
-<meta name="theme-color" content="#050505">
+<meta name="theme-color" content="#07050d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
@@ -13,87 +13,136 @@
 <div class="wrap">
 <header>
   <div class="brand">
+    <div class="logo">🌾</div>
     <div><h1>Verona</h1><div class="sub">Control de Ventas y Pedidos</div></div>
-    <button class="iconbtn" id="btn-menu" onclick="menu()" aria-label="Menú">☰</button>
+    <button class="iconbtn" id="btn-menu" onclick="menu()" aria-label="Menú">⋮</button>
   </div>
   <div class="menu hide" id="menu">
-    <button onclick="reiniciarDia()">🔄 Reiniciar día</button>
-    <button onclick="document.getElementById('menu').classList.add('hide');ver('catalogo')">🏷️ Catálogo y promociones</button>
-    <button onclick="document.getElementById('menu').classList.add('hide');alert('Verona Store v2\nCreado por Nata Omaña')">ℹ️ Acerca de</button>
+    <button class="danger" onclick="reiniciarDia()">↺ Reiniciar día</button>
+    <hr><div class="sect">CONFIGURACIONES</div>
+    <button onclick="editarPlantilla()">✎ Editar mensaje personalizado</button>
+    <button onclick="administrarCategorias()">▣ Administrar categorías</button>
+    <hr>
+    <button onclick="document.getElementById('menu').classList.add('hide');alert('Verona Store v2\nCreado por Nata Omaña')">ⓘ Acerca de</button>
   </div>
 </header>
 
 <nav><div class="tabs">
-  <button id="t-pedidos" class="on" onclick="ver('pedidos')">Pedidos</button>
-  <button id="t-panadero" onclick="ver('panadero')">Para Panadero<span class="badgeN" id="badge-panadero">0</span></button>
-  <button id="t-catalogo" onclick="ver('catalogo')">Catálogo</button>
+  <button id="t-pedidos" class="on" onclick="ver('pedidos')">🛒 Pedidos</button>
+  <button id="t-panadero" onclick="ver('panadero')">Para<br>Panadero<span class="badgeN" id="badge-panadero">0</span></button>
+  <button id="t-catalogo" onclick="ver('catalogo')">🏪 Catálogo</button>
 </div></nav>
 
 <main>
 <section id="v-pedidos">
   <div class="card">
-    <h2>✨ Intérprete de Pedidos IA (WhatsApp/Chat)</h2>
-    <p class="mut">Pega el mensaje del cliente y detecta nombre, sabores y cantidades. Ejemplo: “Hola, me das 3 pastes de hawaino y 2 de nutella a nombre de Carlos”.</p>
-    <textarea id="mensaje" rows="3" placeholder="Pega aquí el mensaje de WhatsApp o Messenger…"></textarea>
-    <div style="height:10px"></div>
-    <button class="btn" onclick="interpretarMensaje()">Interpretar mensaje</button>
+    <h2 class="up">✦ Intérprete de Pedidos IA (WhatsApp / Chat)</h2>
+    <p class="mut">Pega directamente el mensaje del cliente y la IA armará el pedido automáticamente detectando si son Pastes, Pizzas, Pan de muerto, etc.</p>
+    <textarea id="mensaje" rows="4" placeholder="Ej: Hola me das 3 pastes de hawaino, 2 de papa con carne, 1 pizza de pepperoni y 5 pan de muerto a nombre de Carlos..."></textarea>
+    <div style="overflow:hidden;margin-top:16px">
+      <button class="btn right" onclick="interpretarMensaje()">🤖 Cargar Pedido con IA</button>
+    </div>
   </div>
 
   <div class="card">
-    <h2 id="titulo-form">Nuevo Pedido</h2>
+    <h2><span style="color:var(--accent)">👤</span> <span id="titulo-form">Nuevo Pedido</span></h2>
+    <hr style="border:0;border-top:1px solid #2b2047">
     <label>Nombre del cliente *</label>
-    <input id="cliente" placeholder="¿A nombre de quién?">
-    <label>Categorías</label>
+    <input id="cliente" placeholder="Ej. Doña María, Don Carlos, Juan Pérez...">
+    <label>Selecciona una categoría para agregar productos</label>
     <div class="catgrid" id="categorias"></div>
-    <h3>Resumen de la orden</h3>
-    <div id="resumen"></div>
-    <h3>Promoción</h3>
-    <div id="promos-sel"></div>
-    <p class="mut">La promoción automática combina y repite las configuradas según la cantidad de pastes y deja el resto a $25. Con la configuración actual: 4 = $90, 6 = $130, 7 = $155, 9 = $200, 11 = $240.</p>
-    <div class="row"><span>Ahorro por promoción</span><b id="ahorro" class="ok">$0.00</b></div>
-    <div class="row"><span class="total">Total a cobrar</span><span class="total" id="total">$0.00</span></div>
   </div>
 
   <div class="card">
-    <h2>Pedidos Guardados</h2>
+    <div class="row" style="border:0;padding-top:0">
+      <h2 class="up" style="margin:0">Resumen de la orden</h2>
+      <span class="badge" id="resumen-pzas" style="text-transform:none;font-size:14px">0 pzas</span>
+    </div>
+    <div id="resumen"></div>
+    <hr style="border:0;border-top:1px solid #2b2047;margin:18px 0">
+    <div class="row" style="border:0">
+      <label style="margin:0">Promoción</label>
+      <button class="link" onclick="configurarPromos()">⚙ Configurar</button>
+    </div>
+    <select id="promo-select" onchange="promoSel=this.value;renderResumen()"></select>
+    <p class="mut">En Automática se aplica la combinación de tus promociones configuradas que más ahorra según la cantidad (ej. 8 pastes = 5 por $100 + 3 por $70).</p>
+    <div class="row" style="border:0;align-items:flex-end">
+      <span style="font-size:18px">Total a Cobrar:</span><span class="total" id="total">$0.00</span>
+    </div>
+    <button class="btn" onclick="guardarPedido()">💾 Guardar Pedido</button>
+  </div>
+
+  <div class="card">
+    <div class="row" style="border:0;padding-top:0">
+      <h2 style="margin:0"><span style="color:var(--accent)">☰</span> Pedidos Guardados</h2>
+      <span class="badge" id="conteo" style="font-size:15px">0</span>
+    </div>
+    <p class="mut">Desliza a la derecha para marcar entregado y a la izquierda para eliminar. Toca un pedido para ver su ticket.</p>
+    <div id="extras-card"></div>
     <div id="lista"></div>
   </div>
 </section>
 
 <section id="v-panadero" class="hide">
-  <div class="card"><h2>Consolidado del día</h2>
-    <div class="metrics">
-      <div class="metric"><small>Venta esperada</small><b id="m-venta">$0.00</b></div>
-      <div class="metric"><small>Costo panadero</small><b id="m-costo">$0.00</b></div>
-      <div class="metric"><small>Ganancia est.</small><b id="m-ganancia">$0.00</b></div>
-    </div>
-    <div style="height:8px"></div><div id="tabla"></div>
+  <div class="metric">
+    <div class="ic" style="background:#0b2b3d;color:#38bdf8">Ⓢ</div>
+    <div><small>VENTA TOTAL ESPERADA</small><b id="m-venta">$0.00</b></div>
   </div>
-  <div class="card"><h2>Reporte para WhatsApp</h2>
-    <textarea id="reporte" rows="11" readonly></textarea>
-    <div style="height:10px"></div>
-    <button class="btn" onclick="copiarReporte()">Copiar reporte</button>
-    <label>Plantilla del reporte</label>
-    <textarea id="plantilla" rows="6"></textarea>
-    <p class="mut">Variables: {fecha} {categorias_piezas} {productos} {costo_total} {total_pedidos}</p>
-    <button class="btn2" style="width:100%" onclick="guardarPlantilla()">Guardar plantilla</button>
+  <div class="metric">
+    <div class="ic" style="background:#3d1420;color:#fb7185">▤</div>
+    <div><small>COSTO PAGAR AL PANADERO</small><b id="m-costo">$0.00</b></div>
+  </div>
+  <div class="metric">
+    <div class="ic" style="background:#0a2e22;color:#2ee6a8">↗</div>
+    <div><small>GANANCIA EST. VENDEDOR</small><b id="m-ganancia" style="color:var(--ok)">$0.00</b></div>
+  </div>
+  <div class="card">
+    <h2><span style="color:var(--accent)">▣</span> Pedido Consolidado Diario</h2>
+    <p class="mut">Suma total acumulada de piezas solicitadas por todos los clientes.</p>
+    <button class="btngreen" onclick="copiarReporte()">💬 Copiar para WhatsApp</button>
+    <div style="height:13px"></div>
+    <button class="btnghost" onclick="reiniciarDia()">↺ Reiniciar Día</button>
+    <div id="tabla" style="margin-top:14px"></div>
+  </div>
+  <div class="card">
+    <div class="row" style="border:0;padding-top:0;align-items:flex-start">
+      <h2 class="up" style="margin:0">👁 Vista previa mensaje para panadero</h2>
+      <button class="link" onclick="editarPlantilla()">✎ Editar plantilla</button>
+    </div>
+    <div class="preview" id="reporte"></div>
+    <div style="height:15px"></div>
+    <button class="btngreen" style="width:100%" onclick="copiarReporte()">💬 Copiar Mensaje</button>
   </div>
 </section>
 
 <section id="v-catalogo" class="hide">
-  <div class="card"><h2>Catálogo</h2><div id="catalogo"></div>
-    <div style="height:11px"></div>
-    <button class="btn" onclick="nuevoProducto()">+ Agregar producto</button>
+  <div class="card">
+    <h2><span style="color:var(--accent)">+</span> Nuevo Producto</h2>
+    <hr style="border:0;border-top:1px solid #2b2047">
+    <div style="display:flex;gap:13px;align-items:center;background:#241839;border-radius:20px;padding:17px;margin-top:16px">
+      <b style="flex:1;font-size:17px">Categorías personalizadas:</b>
+      <button class="btn" style="width:auto;padding:15px 18px" onclick="administrarCategorias()">▣ Gestionar Categorías</button>
+    </div>
+    <label>Nombre / Etiqueta *</label>
+    <input id="np-nombre" placeholder="Ej. Paste de Papa con Carne">
+    <label>Categoría *</label>
+    <select id="np-categoria"></select>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
+      <div><label>Precio compra *</label><input id="np-costo" type="number" step="0.5" value="14.00">
+        <p class="mut">Costo del Panadero</p></div>
+      <div><label>Precio venta *</label><input id="np-precio" type="number" step="0.5" value="25.00">
+        <p class="mut">Precio individual público</p></div>
+    </div>
+    <button class="btn" onclick="guardarNuevoProducto()">+ Guardar Producto</button>
   </div>
-  <div class="card"><h2>Categorías</h2><div id="categorias-lista"></div>
-    <label>Nueva categoría</label>
-    <input id="nueva-categoria" placeholder="Ej. Pan de muerto">
-    <div style="height:10px"></div>
-    <button class="btn2" style="width:100%" onclick="agregarCategoria()">Agregar categoría</button>
-  </div>
-  <div class="card"><h2>Promociones</h2><div id="promos-lista"></div>
-    <div style="height:11px"></div>
-    <button class="btn" onclick="nuevaPromo()">+ Agregar promoción</button>
+
+  <div class="card">
+    <div class="row" style="border:0;padding-top:0">
+      <h2 style="margin:0"><span style="color:var(--accent)">⬡</span> Catálogo Registrado</h2>
+      <span class="badge" id="conteo-prod" style="text-transform:none;font-size:14.5px">0 productos</span>
+    </div>
+    <div class="chips" id="filtros"></div>
+    <div id="catalogo"></div>
   </div>
   <p class="mut" style="text-align:center">Verona Store v2 · Creado por Nata Omaña</p>
 </section>
@@ -101,13 +150,13 @@
 </div>
 
 <div id="bar"><div class="in">
-  <b id="bar-total" style="white-space:nowrap">TOTAL · 0 PZAS $0.00</b>
-  <button class="btn" onclick="guardarPedido()">Guardar Pedido</button>
+  <div><small id="bar-pzas">TOTAL · 0 PZAS</small><div class="monto" id="bar-total">$0.00</div></div>
+  <button class="btn" onclick="guardarPedido()">💾 Guardar Pedido</button>
 </div></div>
 
 <dialog id="dlg-cat"><h2 id="cat-titulo"></h2>
   <div id="cat-lista" style="max-height:55vh;overflow:auto"></div>
-  <div style="height:12px"></div>
+  <div style="height:13px"></div>
   <button class="btn" onclick="cerrar('dlg-cat')">Listo</button>
 </dialog>
 
@@ -115,23 +164,23 @@
   <p class="mut">Ajusta cada sabor por separado. Los Extras se venden a $25 sin promoción.</p>
   <div id="extras-editor" style="max-height:50vh;overflow:auto"></div>
   <div class="row"><b id="extras-total"></b></div>
-  <label style="display:flex;gap:9px;align-items:flex-start;color:var(--ink);font-weight:600">
+  <label style="display:flex;gap:10px;align-items:flex-start;color:var(--ink);text-transform:none;letter-spacing:0;font-size:15px">
     <input type="checkbox" id="extras-def" style="width:auto;margin-top:3px">
     Dejar estas cantidades como predeterminadas al reiniciar el día</label>
-  <div style="display:flex;gap:9px;margin-top:13px">
+  <div style="display:flex;gap:10px;margin-top:14px">
     <button class="btnghost" style="flex:1" onclick="cerrar('dlg-extras')">Cancelar</button>
     <button class="btn" style="flex:1" onclick="guardarExtras()">Guardar Extras</button>
   </div>
 </dialog>
 
 <dialog id="dlg-ticket"><div id="ticket"></div>
-  <div style="height:12px"></div>
+  <div style="height:13px"></div>
   <button class="btn" onclick="cerrar('dlg-ticket')">Cerrar</button>
 </dialog>
 
 <dialog id="dlg-preview"><h2>Vista previa del mensaje</h2>
   <div id="preview"></div>
-  <div style="display:flex;gap:9px;margin-top:14px;flex-wrap:wrap">
+  <div style="display:flex;gap:10px;margin-top:15px;flex-wrap:wrap">
     <button class="btnghost" style="flex:1" onclick="cerrar('dlg-preview')">Cancelar</button>
     <button class="btn2" style="flex:1" onclick="aplicarPreview('fusionar')">Fusionar</button>
     <button class="btn" style="flex:1" onclick="aplicarPreview('reemplazar')">Reemplazar</button>
@@ -140,19 +189,48 @@
 
 <dialog id="dlg-confirmar"><h2 id="conf-titulo"></h2>
   <p class="mut" id="conf-texto"></p>
-  <div style="display:flex;gap:9px;margin-top:14px">
+  <div style="display:flex;gap:10px;margin-top:15px">
     <button class="btnghost" style="flex:1" onclick="cerrar('dlg-confirmar')">Cancelar</button>
     <button class="btn" style="flex:1" onclick="confirmarSi()">Sí, continuar</button>
   </div>
 </dialog>
 
-<dialog id="dlg-producto"><h2>Producto</h2>
+<dialog id="dlg-plantilla"><h2>Editar mensaje personalizado</h2>
+  <p class="mut">Variables: {fecha} {categorias_piezas} {productos} {costo_total} {total_pedidos}</p>
+  <textarea id="plantilla" rows="11"></textarea>
+  <div style="display:flex;gap:10px;margin-top:15px">
+    <button class="btnghost" style="flex:1" onclick="cerrar('dlg-plantilla')">Cancelar</button>
+    <button class="btn" style="flex:1" onclick="guardarPlantilla()">Guardar plantilla</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-categorias"><h2>Administrar categorías</h2>
+  <div id="categorias-lista"></div>
+  <label>Nueva categoría</label>
+  <input id="nueva-categoria" placeholder="Ej. Pan de muerto">
+  <div style="display:flex;gap:10px;margin-top:15px">
+    <button class="btnghost" style="flex:1" onclick="cerrar('dlg-categorias')">Cerrar</button>
+    <button class="btn" style="flex:1" onclick="agregarCategoria()">Agregar categoría</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-promos"><h2>Configurar promociones</h2>
+  <div id="promos-lista"></div>
+  <div style="display:flex;gap:10px;margin-top:15px">
+    <button class="btnghost" style="flex:1" onclick="cerrar('dlg-promos')">Cerrar</button>
+    <button class="btn" style="flex:1" onclick="nuevaPromo()">+ Agregar promoción</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-producto"><h2>Editar Producto</h2>
   <input type="hidden" id="prod-id">
-  <label>Nombre</label><input id="prod-nombre">
-  <label>Categoría</label><select id="prod-categoria"></select>
-  <label>Costo</label><input id="prod-costo" type="number" step="0.5">
-  <label>Precio de venta</label><input id="prod-precio" type="number" step="0.5">
-  <div style="display:flex;gap:9px;margin-top:16px">
+  <label>Nombre / Etiqueta *</label><input id="prod-nombre">
+  <label>Categoría *</label><select id="prod-categoria"></select>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
+    <div><label>Precio compra *</label><input id="prod-costo" type="number" step="0.5"></div>
+    <div><label>Precio venta *</label><input id="prod-precio" type="number" step="0.5"></div>
+  </div>
+  <div style="display:flex;gap:10px;margin-top:17px">
     <button class="btnghost" style="flex:1" onclick="cerrar('dlg-producto')">Cancelar</button>
     <button class="btn" style="flex:1" onclick="guardarProducto()">Guardar</button>
   </div>
@@ -170,9 +248,9 @@
   <label>Precio del grupo</label><input id="promo-precio" type="number">
   <label>Porcentaje %</label><input id="promo-porcentaje" type="number">
   <label>Monto mínimo</label><input id="promo-minimo" type="number">
-  <label style="display:flex;gap:9px;align-items:center;color:var(--ink)">
+  <label style="display:flex;gap:10px;align-items:center;color:var(--ink);text-transform:none;letter-spacing:0">
     <input type="checkbox" id="promo-activa" style="width:auto"> Activa</label>
-  <div style="display:flex;gap:9px;margin-top:14px">
+  <div style="display:flex;gap:10px;margin-top:15px">
     <button class="btnghost" style="flex:1" onclick="cerrar('dlg-promo')">Cancelar</button>
     <button class="btn" style="flex:1" onclick="guardarPromo()">Guardar</button>
   </div>

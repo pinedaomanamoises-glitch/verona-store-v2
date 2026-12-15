@@ -19,7 +19,7 @@ export function estadoInicial(){
       {id:"promo_2",nombre:"5 pastes por $110",tipo:"cantidad_precio",categoria:"Pastes",cantidad:5,precio:110,porcentaje:0,minimo:0,activa:true},
       {id:"promo_3",nombre:"6 Pastes por $130",tipo:"cantidad_precio",categoria:"Pastes",cantidad:6,precio:130,porcentaje:0,minimo:0,activa:true}
     ],
-    plantilla:"🥐 Verona — Pedido para panadero\n📅 {fecha}\n{categorias_piezas}\nCosto total: {costo_total}\nPedidos: {total_pedidos}\n\n{productos}",
+    plantilla:"*REPORTE PARA PANADERÍA*\n📅 Fecha: {fecha}\n------------------------------\n\n*TOTALES POR CATEGORÍA Y PIEZAS:*\n{categorias_piezas}\n\n*DETALLE DE PRODUCTOS:*\n{productos}\n\nCosto total: {costo_total}\nPedidos: {total_pedidos}",
     extrasDefault,
     pedidos:[]
   };
