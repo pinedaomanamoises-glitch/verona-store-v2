@@ -403,12 +403,6 @@ function renderCatalogo(){
   $("categorias-lista").innerHTML=estado.categorias.map(c=>`
     <div class="row"><span><b>${esc(c)}</b> <span class="mut">${estado.productos.filter(p=>p.categoria===c).length} productos</span></span>
     <button class="btnbad" onclick="borrarCategoria(decodeURIComponent('${encodeURIComponent(c)}'))">Eliminar</button></div>`).join("");
-  $("promos-lista").innerHTML=estado.promociones.map(pr=>`
-    <div class="row"><span><b>${esc(pr.nombre)}</b><br>
-      <span class="mut">${pr.tipo==="cantidad_precio"?`${pr.cantidad} por ${dinero(pr.precio)}`:`${pr.porcentaje}% desde ${dinero(pr.minimo)}`} · ${pr.activa?"Activa":"Desactivada"}</span></span>
-      <span style="display:flex;gap:6px">
-        <button class="btn2" onclick="editarPromo('${pr.id}')">Editar</button>
-        <button class="btnbad" onclick="borrarPromo('${pr.id}')">🗑</button></span></div>`).join("");
   const opciones=estado.categorias.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");
   for(const id of["prod-categoria","np-categoria"]){
     const sel=$(id),antes=sel.value;sel.innerHTML=opciones;
@@ -424,6 +418,7 @@ window.guardarNuevoProducto=function(){
   $("np-nombre").value="";persistir();renderCatalogo();renderResumen();toast("Producto guardado");
 };
 window.editarProducto=function(id){
+  renderCatalogo();
   const p=prod(id);$("prod-id").value=id;$("prod-nombre").value=p.nombre;
   $("prod-categoria").value=p.categoria;$("prod-costo").value=p.costo;$("prod-precio").value=p.precio;
   $("dlg-producto").showModal();
