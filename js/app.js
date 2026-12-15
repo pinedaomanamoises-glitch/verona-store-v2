@@ -33,7 +33,7 @@ function renderCategorias(){
     const n=estado.productos.filter(p=>p.categoria===c).length;
     const sel=Object.entries(actual).filter(([id])=>prod(id)&&prod(id).categoria===c)
       .reduce((s,[,q])=>s+q,0);
-    return`<button class="cat" onclick="abrirCategoria('${esc(c)}')">
+    return`<button class="cat" onclick="abrirCategoria(decodeURIComponent('${encodeURIComponent(c)}'))">
       <span class="ic">🌾</span><b>${esc(c)}</b>
       <span>${n} productos${sel?` · <b style="color:#d8b4fe">${sel} en la orden</b>`:""}</span></button>`;
   }).join("");
@@ -384,9 +384,10 @@ window.guardarPlantilla=function(){
 let filtroCat="Todos";
 window.filtrarCat=function(c){filtroCat=c;renderCatalogo();};
 function renderCatalogo(){
+  if(filtroCat!=="Todos"&&!estado.categorias.includes(filtroCat))filtroCat="Todos";
   $("conteo-prod").textContent=`${estado.productos.length} productos`;
   $("filtros").innerHTML=["Todos",...estado.categorias].map(c=>
-    `<button class="chip ${filtroCat===c?"on":""}" onclick="filtrarCat('${esc(c)}')">${esc(c)}</button>`).join("");
+    `<button class="chip ${filtroCat===c?"on":""}" onclick="filtrarCat(decodeURIComponent('${encodeURIComponent(c)}'))">${esc(c)}</button>`).join("");
   const lista=estado.productos.filter(p=>filtroCat==="Todos"||p.categoria===filtroCat);
   $("catalogo").innerHTML=lista.map(p=>`
     <div class="prodcard">
@@ -401,16 +402,18 @@ function renderCatalogo(){
       </div></div>`).join("")||'<p class="mut">Sin productos en esta categoría.</p>';
   $("categorias-lista").innerHTML=estado.categorias.map(c=>`
     <div class="row"><span><b>${esc(c)}</b> <span class="mut">${estado.productos.filter(p=>p.categoria===c).length} productos</span></span>
-    <button class="btnbad" onclick="borrarCategoria('${esc(c)}')">Eliminar</button></div>`).join("");
+    <button class="btnbad" onclick="borrarCategoria(decodeURIComponent('${encodeURIComponent(c)}'))">Eliminar</button></div>`).join("");
   $("promos-lista").innerHTML=estado.promociones.map(pr=>`
     <div class="row"><span><b>${esc(pr.nombre)}</b><br>
       <span class="mut">${pr.tipo==="cantidad_precio"?`${pr.cantidad} por ${dinero(pr.precio)}`:`${pr.porcentaje}% desde ${dinero(pr.minimo)}`} · ${pr.activa?"Activa":"Desactivada"}</span></span>
       <span style="display:flex;gap:6px">
         <button class="btn2" onclick="editarPromo('${pr.id}')">Editar</button>
         <button class="btnbad" onclick="borrarPromo('${pr.id}')">🗑</button></span></div>`).join("");
-  const opciones=estado.categorias.map(c=>`<option>${esc(c)}</option>`).join("");
-  $("prod-categoria").innerHTML=opciones;
-  $("np-categoria").innerHTML=opciones;
+  const opciones=estado.categorias.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  for(const id of["prod-categoria","np-categoria"]){
+    const sel=$(id),antes=sel.value;sel.innerHTML=opciones;
+    if(estado.categorias.includes(antes))sel.value=antes;
+  }
 }
 window.guardarNuevoProducto=function(){
   const nombre=$("np-nombre").value.trim();
@@ -445,12 +448,19 @@ window.borrarProducto=function(id){
 };
 window.agregarCategoria=function(){
   const c=$("nueva-categoria").value.trim();if(!c)return toast("Escribe la categoría");
-  if(!estado.categorias.includes(c))estado.categorias.push(c);
-  $("nueva-categoria").value="";persistir();renderCatalogo();renderResumen();toast("Categoría agregada");
+  if(estado.categorias.some(x=>x.toLowerCase()===c.toLowerCase()))
+    return toast("Esa categoría ya existe");
+  estado.categorias.push(c);
+  $("nueva-categoria").value="";persistir();renderCatalogo();renderResumen();
+  toast("Categoría agregada");
 };
 window.borrarCategoria=function(c){
+  const enUso=estado.productos.filter(p=>p.categoria===c).length;
+  if(enUso)return toast(`No se puede eliminar: ${c} tiene ${enUso} producto(s)`);
   confirmar("Eliminar categoría",`¿Eliminar la categoría ${c}?`,()=>{
-    estado.categorias=estado.categorias.filter(x=>x!==c);persistir();renderCatalogo();renderResumen();
+    estado.categorias=estado.categorias.filter(x=>x!==c);
+    if(filtroCat===c)filtroCat="Todos";
+    persistir();renderCatalogo();renderResumen();toast("Categoría eliminada");
   });
 };
 window.editarPromo=function(id){
