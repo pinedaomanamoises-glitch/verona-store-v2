@@ -82,3 +82,51 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .link{color:var(--accent);font-weight:800;background:none;border:0;font:inherit;cursor:pointer}
 @media(max-width:430px){.tabs button{font-size:15px}.metric b{font-size:28px}h1{font-size:28px}}
 </style>
+
+/* Escala móvil fina, como la app original en el celular */
+@media(max-width:640px){
+  body{font-size:14.5px}
+  .wrap{padding:0 11px}
+  header{padding:14px 0 2px}
+  .logo{width:44px;height:44px;border-radius:14px;font-size:22px}
+  h1{font-size:23px}.sub{font-size:13px}
+  .iconbtn{width:44px;height:44px;border-radius:14px;font-size:18px}
+  .menu{top:70px;border-radius:18px}
+  .menu button{padding:13px 12px;font-size:15px}
+  nav{padding:10px 0 8px}
+  .tabs{gap:7px}
+  .tabs button{padding:11px 4px;border-radius:15px;font-size:14.5px}
+  main{padding-bottom:104px}
+  .card{border-radius:22px;padding:16px;margin:12px 0}
+  h2{font-size:18.5px}.up{font-size:15px}
+  .mut{font-size:13.5px}
+  label{font-size:12px;margin:14px 0 7px}
+  input,textarea,select{padding:12.5px 13px;border-radius:14px;font-size:14.5px}
+  .btn{padding:14px 16px;border-radius:15px;font-size:15.5px}
+  .btn.right{padding:13px 18px}
+  .btngreen{padding:14px 18px;border-radius:15px;font-size:15.5px}
+  .btnghost{padding:11px 15px;border-radius:13px;font-size:14.5px}
+  .catgrid{gap:10px}
+  .cat{border-radius:18px;padding:14px;min-height:118px}
+  .cat .ic{width:40px;height:40px;border-radius:12px;font-size:19px}
+  .cat b{font-size:16px;margin:11px 0 4px}.cat span{font-size:13px}
+  .total{font-size:29px}
+  .order{border-radius:18px;padding:14px}.order h3{font-size:16.5px}
+  .order .precio{font-size:18.5px}
+  .extrascard{border-radius:18px;padding:15px;gap:12px}
+  .extrascard h3{font-size:16.5px}
+  .btnamber{padding:13px 15px;border-radius:14px;font-size:14.5px}
+  .metric{border-radius:20px;padding:15px;margin:11px 0;gap:13px}
+  .metric .ic{width:54px;height:54px;border-radius:16px;font-size:24px}
+  .metric small{font-size:11.5px}.metric b{font-size:24px}
+  .prodrow{padding:14px 2px}.prodrow h3{font-size:16.5px}
+  .cols small{font-size:12px}.cols b{font-size:14px}
+  .preview{border-radius:16px;padding:15px;font-size:13.5px}
+  .chip{padding:10px 15px;border-radius:12px;font-size:14px}
+  .prodcard{border-radius:18px;padding:15px;margin:11px 0}
+  .prodcard h3{font-size:16.5px}
+  .step button{width:34px;height:34px;font-size:18px}
+  #bar{padding:10px 13px calc(10px + env(safe-area-inset-bottom))}
+  #bar small{font-size:11.5px}#bar .monto{font-size:22px}
+  dialog{border-radius:22px;padding:18px}
+}
