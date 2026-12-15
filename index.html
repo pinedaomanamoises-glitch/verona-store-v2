@@ -38,7 +38,6 @@
 <section id="v-pedidos">
   <div class="card">
     <h2 class="up">✦ Intérprete de Pedidos IA (WhatsApp / Chat)</h2>
-    <p class="mut">Pega directamente el mensaje del cliente y la IA armará el pedido automáticamente detectando si son Pastes, Pizzas, Pan de muerto, etc.</p>
     <textarea id="mensaje" rows="4" placeholder="Ej: Hola me das 3 pastes de hawaino, 2 de papa con carne, 1 pizza de pepperoni y 5 pan de muerto a nombre de Carlos..."></textarea>
     <div style="overflow:hidden;margin-top:16px">
       <button class="btn right" onclick="interpretarMensaje()">🤖 Cargar Pedido con IA</button>
@@ -66,7 +65,6 @@
       <button class="link" onclick="configurarPromos()">⚙ Configurar</button>
     </div>
     <select id="promo-select" onchange="promoSel=this.value;renderResumen()"></select>
-    <p class="mut">En Automática se aplica la combinación de tus promociones configuradas que más ahorra según la cantidad (ej. 8 pastes = 5 por $100 + 3 por $70).</p>
     <div class="row" style="border:0;align-items:flex-end">
       <span style="font-size:18px">Total a Cobrar:</span><span class="total" id="total">$0.00</span>
     </div>
@@ -78,7 +76,6 @@
       <h2 style="margin:0"><span style="color:var(--accent)">☰</span> Pedidos Guardados</h2>
       <span class="badge" id="conteo" style="font-size:15px">0</span>
     </div>
-    <p class="mut">Desliza a la derecha para marcar entregado y a la izquierda para eliminar. Toca un pedido para ver su ticket.</p>
     <div id="extras-card"></div>
     <div id="lista"></div>
   </div>
@@ -99,7 +96,6 @@
   </div>
   <div class="card">
     <h2><span style="color:var(--accent)">▣</span> Pedido Consolidado Diario</h2>
-    <p class="mut">Suma total acumulada de piezas solicitadas por todos los clientes.</p>
     <button class="btngreen" onclick="copiarReporte()">💬 Copiar para WhatsApp</button>
     <div style="height:13px"></div>
     <button class="btnghost" onclick="reiniciarDia()">↺ Reiniciar Día</button>
@@ -130,9 +126,9 @@
     <select id="np-categoria"></select>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
       <div><label>Precio compra *</label><input id="np-costo" type="number" step="0.5" value="14.00">
-        <p class="mut">Costo del Panadero</p></div>
+        </div>
       <div><label>Precio venta *</label><input id="np-precio" type="number" step="0.5" value="25.00">
-        <p class="mut">Precio individual público</p></div>
+        </div>
     </div>
     <button class="btn" onclick="guardarNuevoProducto()">+ Guardar Producto</button>
   </div>
@@ -162,7 +158,6 @@
 </dialog>
 
 <dialog id="dlg-extras"><h2>Editar Extras</h2>
-  <p class="mut">Ajusta cada sabor por separado. Los Extras se venden a $25 sin promoción.</p>
   <div id="extras-editor" style="max-height:50vh;overflow:auto"></div>
   <div class="row"><b id="extras-total"></b></div>
   <label style="display:flex;gap:10px;align-items:flex-start;color:var(--ink);text-transform:none;letter-spacing:0;font-size:15px">
@@ -197,7 +192,6 @@
 </dialog>
 
 <dialog id="dlg-plantilla"><h2>Editar mensaje personalizado</h2>
-  <p class="mut">Variables: {fecha} {categorias_piezas} {productos} {costo_total} {total_pedidos}</p>
   <textarea id="plantilla" rows="11"></textarea>
   <div style="display:flex;gap:10px;margin-top:15px">
     <button class="btnghost" style="flex:1" onclick="cerrar('dlg-plantilla')">Cancelar</button>
@@ -258,7 +252,7 @@
 </dialog>
 
 <dialog id="dlg-groq"><h2>Clave API de Groq</h2>
-  <p class="mut">El intérprete usa la API de Groq, igual que la app web original. Tu clave se guarda solo en este navegador, nunca en GitHub.</p>
+  <p class="mut">Se guarda solo en este navegador.</p>
   <label>Clave API</label>
   <input id="groq-key" type="password" placeholder="gsk_...">
   <label>Modelo</label>

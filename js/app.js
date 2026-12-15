@@ -140,7 +140,7 @@ function renderPedidos(){
   if(ex){const t=totalesPedido(ex,estado);
     $("extras-card").innerHTML=`<div class="extrascard">
       <div style="flex:1"><h3>Extras por defecto · ${t.piezas} pzas · ${dinero(t.total)}</h3>
-      <div class="mut">Pastes ya almacenados a $25 sin promoción. Al reiniciar el día vuelven a sus cantidades por defecto.</div></div>
+      <div class="mut">A $25 sin promoción.</div></div>
       <button class="btnamber" onclick="abrirExtras()">✎ Editar Extras</button></div>`;
   }else $("extras-card").innerHTML="";
   $("lista").innerHTML=estado.pedidos.map(p=>{
