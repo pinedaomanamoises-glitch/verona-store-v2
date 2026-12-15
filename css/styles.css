@@ -149,3 +149,44 @@ img,textarea,input,select,button{max-width:100%}
   #bar .in{gap:11px}
   #bar .btn{padding:13px 10px}
 }
+
+/* Escala compacta final para iPhone */
+@media(max-width:640px){
+  body{font-size:13.5px}
+  .wrap{padding:0 10px}
+  header{padding:11px 0 0}
+  .logo{width:38px;height:38px;border-radius:12px;font-size:19px}
+  h1{font-size:20px}.sub{font-size:12px}
+  .iconbtn{width:38px;height:38px;border-radius:12px}
+  nav{padding:8px 0 6px}
+  .tabs button{padding:9px 3px;border-radius:13px;font-size:13.5px}
+  .badgeN{font-size:11px;padding:0 6px}
+  main{padding-bottom:92px}
+  .card{border-radius:19px;padding:13px;margin:10px 0}
+  h2{font-size:16.5px}.up{font-size:13.5px}
+  .mut{font-size:12.5px}
+  label{font-size:11px;margin:12px 0 6px}
+  input,textarea,select{padding:11px 12px;border-radius:12px}
+  .btn{padding:12px 14px;border-radius:13px;font-size:14.5px}
+  .btn.right{padding:11px 15px}
+  .btngreen{padding:12px 15px;border-radius:13px;font-size:14.5px}
+  .btnghost{padding:10px 13px;font-size:13.5px}
+  .cat{border-radius:16px;padding:12px;min-height:102px}
+  .cat .ic{width:34px;height:34px;border-radius:10px;font-size:16px}
+  .cat b{font-size:14.5px;margin:9px 0 3px}.cat span{font-size:12px}
+  .total{font-size:24px}
+  .order{padding:12px}.order h3{font-size:15px}.order .precio{font-size:16.5px}
+  .badge{font-size:10.5px;padding:3px 9px}
+  .extrascard{padding:13px}.extrascard h3{font-size:15px}
+  .btnamber{padding:11px 13px;font-size:13.5px}
+  .metric{padding:13px;margin:9px 0;border-radius:17px;gap:11px}
+  .metric .ic{width:46px;height:46px;border-radius:14px;font-size:20px}
+  .metric small{font-size:10.5px}.metric b{font-size:20px}
+  .prodrow{padding:12px 2px}.prodrow h3{font-size:15px}
+  .cols small{font-size:11px}.cols b{font-size:13px}
+  .preview{padding:13px;font-size:12.5px;border-radius:14px}
+  .chip{padding:9px 13px;font-size:13px}
+  .prodcard{padding:13px}.prodcard h3{font-size:15px}
+  #bar small{font-size:10.5px}#bar .monto{font-size:19px}
+  #bar .btn{padding:11px 9px}
+}
