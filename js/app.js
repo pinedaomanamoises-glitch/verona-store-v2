@@ -228,7 +228,7 @@ window.guardarGroq=function(){
   cerrar("dlg-groq");toast("Clave de Groq guardada en este navegador");
 };
 async function interpretarGroq(texto){
-  const key=localStorage.getItem("verona_groq_key");
+  const key=(localStorage.getItem("verona_groq_key")||"").trim();
   const catalogo=estado.productos.map(p=>({id:p.id,nombre:p.nombre,categoria:p.categoria}));
   const modelos=["llama-3.3-70b-versatile","llama-3.1-8b-instant","openai/gpt-oss-120b","openai/gpt-oss-20b"];
   let ultimoError=null;
@@ -237,15 +237,16 @@ async function interpretarGroq(texto){
       const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{
         method:"POST",
         headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
-        body:JSON.stringify({model,temperature:0,response_format:{type:"json_object"},
+        body:JSON.stringify({model,temperature:0,
           messages:[
             {role:"system",content:"Extrae pedidos de pastes de mensajes de clientes. Responde SOLO JSON: {\"cliente\":string,\"items\":[{\"id\":string,\"qty\":number}],\"avisos\":[string]}. Usa solo ids del catálogo. Cantidades en palabra y docena=12. Lo que no esté en el catálogo va en avisos, no lo inventes."},
             {role:"user",content:"Catálogo: "+JSON.stringify(catalogo)+"\nMensaje: "+texto}
           ]})
       });
-      if(!r.ok)throw new Error("Groq "+r.status);
-      const data=await r.json();
-      const parsed=JSON.parse(data.choices[0].message.content);
+      const data=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error("Groq "+r.status+": "+(data.error?.message||"sin detalle"));
+      const textoJson=data.choices[0].message.content;
+      const parsed=JSON.parse(textoJson.slice(textoJson.indexOf("{"),textoJson.lastIndexOf("}")+1));
       const items={};
       for(const i of parsed.items||[]){
         if(prod(String(i.id)))items[String(i.id)]=Math.min(99,Math.max(1,Number(i.qty)||1));
@@ -262,7 +263,7 @@ window.interpretarMensaje=async function(){
     toast("Interpretando con Groq…");
     try{preview=await interpretarGroq(texto);}
     catch(e){preview=interpretar(texto,estado.productos);
-      preview.avisos=[...(preview.avisos||[]),"Groq no respondió; se usó el intérprete local."];}
+      preview.avisos=[...(preview.avisos||[]),"Groq no respondió ("+e.message+"); se usó el intérprete local."];}
   }else{
     preview=interpretar(texto,estado.productos);
     preview.avisos=[...(preview.avisos||[]),"Sin clave de Groq: intérprete local. Configúrala en el menú ⋮."];
@@ -273,7 +274,7 @@ window.interpretarMensaje=async function(){
   if(!hayPedido){
     if(preview.cliente)$("cliente").value=preview.cliente;
     actual={...preview.items};renderResumen();
-    toast(preview.avisos.length?preview.avisos[0]:"Pedido cargado");
+    toast(preview.avisos.length?preview.avisos[preview.avisos.length-1]:"Pedido cargado");
     return;
   }
   $("preview").innerHTML=`
