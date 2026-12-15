@@ -22,6 +22,7 @@
     <hr><div class="sect">CONFIGURACIONES</div>
     <button onclick="editarPlantilla()">✎ Editar mensaje personalizado</button>
     <button onclick="administrarCategorias()">▣ Administrar categorías</button>
+    <button onclick="configurarGroq()">🔑 Clave API de Groq</button>
     <hr>
     <button onclick="document.getElementById('menu').classList.add('hide');alert('Verona Store v2\nCreado por Nata Omaña')">ⓘ Acerca de</button>
   </div>
@@ -253,6 +254,18 @@
   <div style="display:flex;gap:10px;margin-top:15px">
     <button class="btnghost" style="flex:1" onclick="cerrar('dlg-promo')">Cancelar</button>
     <button class="btn" style="flex:1" onclick="guardarPromo()">Guardar</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-groq"><h2>Clave API de Groq</h2>
+  <p class="mut">El intérprete usa la API de Groq, igual que la app web original. Tu clave se guarda solo en este navegador, nunca en GitHub.</p>
+  <label>Clave API</label>
+  <input id="groq-key" type="password" placeholder="gsk_...">
+  <label>Modelo</label>
+  <input id="groq-model" value="llama-3.3-70b-versatile">
+  <div style="display:flex;gap:10px;margin-top:16px">
+    <button class="btnghost" style="flex:1" onclick="cerrar('dlg-groq')">Cancelar</button>
+    <button class="btn" style="flex:1" onclick="guardarGroq()">Guardar clave</button>
   </div>
 </dialog>
 

@@ -218,10 +218,51 @@ window.guardarExtras=function(){
   toast(`Extras guardados · ${t.piezas} pzas · ${dinero(t.total)}`);
 };
 
-window.interpretarMensaje=function(){
+window.configurarGroq=function(){
+  $("menu").classList.add("hide");
+  $("groq-key").value=localStorage.getItem("verona_groq_key")||"";
+  $("groq-model").value=localStorage.getItem("verona_groq_model")||"llama-3.3-70b-versatile";
+  $("dlg-groq").showModal();
+};
+window.guardarGroq=function(){
+  localStorage.setItem("verona_groq_key",$("groq-key").value.trim());
+  localStorage.setItem("verona_groq_model",$("groq-model").value.trim()||"llama-3.3-70b-versatile");
+  cerrar("dlg-groq");toast("Clave de Groq guardada en este navegador");
+};
+async function interpretarGroq(texto){
+  const key=localStorage.getItem("verona_groq_key");
+  const model=localStorage.getItem("verona_groq_model")||"llama-3.3-70b-versatile";
+  const catalogo=estado.productos.map(p=>({id:p.id,nombre:p.nombre,categoria:p.categoria}));
+  const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+    body:JSON.stringify({model,temperature:0,response_format:{type:"json_object"},
+      messages:[
+        {role:"system",content:"Extrae pedidos de pastes de mensajes de clientes. Responde SOLO JSON: {\"cliente\":string,\"items\":[{\"id\":string,\"qty\":number}],\"avisos\":[string]}. Usa solo ids del catálogo. Cantidades en palabra y docena=12. Lo que no esté en el catálogo va en avisos, no lo inventes."},
+        {role:"user",content:"Catálogo: "+JSON.stringify(catalogo)+"\nMensaje: "+texto}
+      ]})
+  });
+  if(!r.ok)throw new Error("Groq "+r.status);
+  const data=await r.json();
+  const parsed=JSON.parse(data.choices[0].message.content);
+  const items={};
+  for(const i of parsed.items||[]){
+    if(prod(String(i.id)))items[String(i.id)]=Math.min(99,Math.max(1,Number(i.qty)||1));
+  }
+  return{cliente:parsed.cliente||"",items,avisos:parsed.avisos||[]};
+}
+window.interpretarMensaje=async function(){
   const texto=$("mensaje").value.trim();
   if(!texto)return toast("Pega primero el mensaje del cliente");
-  preview=interpretar(texto,estado.productos);
+  if(localStorage.getItem("verona_groq_key")){
+    toast("Interpretando con Groq…");
+    try{preview=await interpretarGroq(texto);}
+    catch(e){preview=interpretar(texto,estado.productos);
+      preview.avisos=[...(preview.avisos||[]),"Groq no respondió; se usó el intérprete local."];}
+  }else{
+    preview=interpretar(texto,estado.productos);
+    preview.avisos=[...(preview.avisos||[]),"Sin clave de Groq: intérprete local. Configúrala en el menú ⋮."];
+  }
   const filas=Object.entries(preview.items).map(([id,q])=>
     `<div class="row"><span>${esc(prod(id).sabor||prod(id).nombre)}</span><b>${q}</b></div>`).join("");
   $("preview").innerHTML=`
