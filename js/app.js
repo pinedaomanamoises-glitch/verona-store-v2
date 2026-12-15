@@ -70,6 +70,9 @@ function renderResumen(){
   renderPromos();
   const t=totalesPedido({items,promocion:promoSel},estado);
   $("resumen-pzas").textContent=`${t.piezas} pzas`;
+  $("promo-aplicada").textContent=t.ahorro>0
+    ?`✓ Promoción aplicada: ${t.detalle.join(" + ")} · ahorras ${dinero(t.ahorro)}`
+    :(t.piezas>0?"Sin promoción aplicada":"");
   $("total").textContent=dinero(t.total);
   $("bar-pzas").textContent=`TOTAL · ${t.piezas} PZAS`;
   $("bar-total").textContent=dinero(t.total);
