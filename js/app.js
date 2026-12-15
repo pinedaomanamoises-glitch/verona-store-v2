@@ -1,0 +1,354 @@
+import{cargar,guardar,pedidoExtras}from"./store.js";
+import{dinero,totalesPedido,consolidado,reportePanadero}from"./verona.js";
+import{interpretar}from"./parser.js";
+
+let estado=cargar(),actual={},editando=null,promoSel="automatica";
+let extrasTemp={},catModal=null,preview=null,confirmarCb=null;
+const $=id=>document.getElementById(id);
+const prod=id=>estado.productos.find(p=>p.id===id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");
+  setTimeout(()=>e.classList.remove("show"),2600);}
+function cerrar(id){$(id).close();}
+function persistir(){guardar(estado);renderTodo();}
+
+window.ver=function(v){
+  for(const x of["pedidos","panadero","catalogo"]){
+    $("v-"+x).classList.toggle("hide",x!==v);
+    $("t-"+x).classList.toggle("on",x===v);
+  }
+  $("bar").style.display=v==="pedidos"?"block":"none";
+  if(v==="panadero")renderPanadero();
+  if(v==="catalogo")renderCatalogo();
+};
+window.menu=function(){$("menu").classList.toggle("hide");};
+document.addEventListener("click",e=>{
+  if(!e.target.closest("#menu")&&!e.target.closest("#btn-menu"))$("menu").classList.add("hide");
+});
+
+function renderCategorias(){
+  const iconos={"Pastes":"🥐","Pan de muerto":"🍞","Pizzas":"🍕"};
+  $("categorias").innerHTML=estado.categorias.map(c=>{
+    const n=estado.productos.filter(p=>p.categoria===c).length;
+    const sel=Object.entries(actual).filter(([id])=>prod(id)&&prod(id).categoria===c)
+      .reduce((s,[,q])=>s+q,0);
+    return`<button class="cat" onclick="abrirCategoria('${esc(c)}')">
+      <span class="big">${iconos[c]||"🧺"}</span><b>${esc(c)}</b>
+      <span>${n} producto(s)${sel?` · <b style="color:#d8b4fe">${sel} en la orden</b>`:""}</span></button>`;
+  }).join("");
+}
+window.abrirCategoria=function(c){
+  catModal=c;$("cat-titulo").textContent=c;renderModalCat();$("dlg-cat").showModal();
+};
+function renderModalCat(){
+  const lista=estado.productos.filter(p=>p.categoria===catModal);
+  $("cat-lista").innerHTML=lista.length?lista.map(p=>`
+    <div class="row"><span><b>${esc(p.sabor||p.nombre)}</b><br>
+      <span class="mut">${dinero(p.precio)} · costo ${dinero(p.costo)}</span></span>
+      <span class="step"><button onclick="cambiar('${p.id}',-1)">−</button>
+      <b>${actual[p.id]||0}</b><button onclick="cambiar('${p.id}',1)">+</button></span></div>`).join("")
+    :'<p class="mut">Sin productos en esta categoría. Agrégalos en Catálogo.</p>';
+}
+window.cambiar=function(id,d){
+  actual[id]=Math.max(0,(actual[id]||0)+d);if(!actual[id])delete actual[id];
+  renderResumen();if($("dlg-cat").open)renderModalCat();
+};
+function itemsActuales(){
+  return Object.entries(actual).map(([id,q])=>{const p=prod(id);
+    return{productoId:id,nombre:p.nombre,categoria:p.categoria,qty:q,precio:p.precio,costo:p.costo};});
+}
+function renderResumen(){
+  renderCategorias();
+  const items=itemsActuales();
+  $("resumen").innerHTML=items.length?items.map(i=>`
+    <div class="row"><span><b>${esc(prod(i.productoId).sabor||i.nombre)}</b>
+      <span class="mut">${i.qty} × ${dinero(i.precio)}</span></span>
+      <span class="step"><button onclick="cambiar('${i.productoId}',-1)">−</button>
+      <b>${i.qty}</b><button onclick="cambiar('${i.productoId}',1)">+</button></span></div>`).join("")
+    :'<p class="mut">No se han añadido productos aún. Toca una categoría para agregar.</p>';
+  renderPromos();
+  const t=totalesPedido({items,promocion:promoSel},estado);
+  $("ahorro").textContent=dinero(t.ahorro);
+  $("total").textContent=dinero(t.total);
+  $("bar-total").textContent=`TOTAL · ${t.piezas} PZAS ${dinero(t.total)}`;
+}
+function renderPromos(){
+  const items=itemsActuales(),piezas=items.reduce((s,i)=>s+i.qty,0);
+  const subtotal=items.reduce((s,i)=>s+i.qty*i.precio,0);
+  const auto=totalesPedido({items,promocion:"automatica"},estado);
+  let html=`
+   <label class="promoopt ${promoSel==="automatica"?"sel":""}">
+     <input type="radio" name="promo" ${promoSel==="automatica"?"checked":""}
+       onchange="promoSel='automatica';renderResumen()">
+     <span><b>Automática (mejor posible)</b><br>
+     <span class="mut">${auto.detalle.join(" + ")||"Sin promoción aplicable"} · ${dinero(auto.total)}</span></span></label>
+   <label class="promoopt ${promoSel==="sin"?"sel":""}">
+     <input type="radio" name="promo" ${promoSel==="sin"?"checked":""}
+       onchange="promoSel='sin';renderResumen()">
+     <span><b>Sin promoción</b><br><span class="mut">${dinero(subtotal)}</span></span></label>`;
+  for(const pr of estado.promociones){
+    const elegible=pr.activa&&(pr.tipo==="cantidad_precio"?piezas>=pr.cantidad:subtotal>=pr.minimo);
+    const motivo=!pr.activa?"Desactivada":pr.tipo==="cantidad_precio"
+      ?`Necesita ${pr.cantidad} piezas (van ${piezas})`:`Necesita ${dinero(pr.minimo)} (van ${dinero(subtotal)})`;
+    html+=`<label class="promoopt ${promoSel===pr.id?"sel":""}" style="${elegible?"":"opacity:.55"}">
+      <input type="radio" name="promo" ${promoSel===pr.id?"checked":""} ${elegible?"":"disabled"}
+        onchange="promoSel='${pr.id}';renderResumen()">
+      <span><b>${esc(pr.nombre)}</b><br>
+      <span class="mut">${elegible?"Disponible":motivo}</span></span></label>`;
+  }
+  $("promos-sel").innerHTML=html;
+}
+window.promoSelSet=function(v){promoSel=v;renderResumen();};
+Object.defineProperty(window,"promoSel",{get:()=>promoSel,set:v=>promoSel=v});
+
+window.guardarPedido=function(){
+  const cliente=$("cliente").value.trim(),items=itemsActuales();
+  if(!cliente)return toast("Escribe el nombre del cliente");
+  if(!items.length)return toast("Agrega al menos un producto");
+  if(editando){
+    const p=estado.pedidos.find(x=>x.id===editando);
+    p.cliente=cliente;p.items=items;p.promocion=promoSel;editando=null;
+    $("titulo-form").textContent="Nuevo Pedido";toast("Pedido actualizado");
+  }else{
+    estado.pedidos.push({id:Date.now().toString(),cliente,entregado:false,items,promocion:promoSel});
+    toast("Pedido guardado");
+  }
+  actual={};promoSel="automatica";$("cliente").value="";
+  persistir();renderResumen();
+};
+window.editarPedido=function(id){
+  const p=estado.pedidos.find(x=>x.id===id);editando=id;promoSel=p.promocion||"automatica";
+  $("cliente").value=p.cliente;
+  actual=Object.fromEntries(p.items.map(i=>[i.productoId,i.qty]));
+  $("titulo-form").textContent="Editar Pedido";cerrar("dlg-ticket");
+  ver("pedidos");renderResumen();window.scrollTo({top:0,behavior:"smooth"});
+};
+window.entregar=function(id){
+  const p=estado.pedidos.find(x=>x.id===id);p.entregado=!p.entregado;persistir();
+  toast(p.entregado?"Pedido entregado":"Pedido reabierto");
+};
+window.borrarPedido=function(id){
+  confirmar("Eliminar pedido","¿Seguro que quieres eliminar este pedido?",()=>{
+    estado.pedidos=estado.pedidos.filter(x=>x.id!==id);persistir();toast("Pedido eliminado");
+  });
+};
+function confirmar(titulo,texto,cb){
+  $("conf-titulo").textContent=titulo;$("conf-texto").textContent=texto;
+  confirmarCb=cb;$("dlg-confirmar").showModal();
+}
+window.confirmarSi=function(){cerrar("dlg-confirmar");if(confirmarCb)confirmarCb();};
+window.reiniciarDia=function(){
+  $("menu").classList.add("hide");
+  confirmar("Reiniciar día","Se borran los pedidos de hoy. Extras vuelve a sus cantidades por defecto y se conservan catálogo, categorías, promociones y plantilla.",()=>{
+    estado.pedidos=[pedidoExtras(estado)];
+    actual={};editando=null;promoSel="automatica";$("cliente").value="";
+    persistir();renderResumen();toast("Día reiniciado · Extras por defecto");
+  });
+};
+
+function renderPedidos(){
+  $("badge-panadero").textContent=estado.pedidos.length;
+  $("lista").innerHTML=estado.pedidos.map(p=>{
+    const t=totalesPedido(p,estado);
+    return`<div class="orderwrap">
+      <div class="swbg"><span class="l">✓ Entregar</span><span class="r">Eliminar 🗑</span></div>
+      <div class="order ${p.entregado?"done":""}" data-id="${p.id}" onclick="verTicket('${p.id}')">
+        <div class="row" style="border:0;padding:0"><h3>${esc(p.cliente)}</h3><b>${dinero(t.total)}</b></div>
+        <div class="mut">${t.piezas} piezas · ${t.detalle.join(" + ")||"Sin promoción"}
+          ${p.esExtras?'· <span class="badge">Por defecto</span>':""}
+          ${p.entregado?'· <span class="badge ok">Entregado</span>':""}</div>
+        <div class="mut">${p.items.map(i=>`${i.qty} ${esc(prod(i.productoId)?.sabor||i.nombre)}`).join(" · ")}</div>
+        <div class="actions" onclick="event.stopPropagation()">
+        ${p.esExtras?`<button class="btn2" onclick="abrirExtras()">Editar Extras</button>
+                      <button class="btnghost" onclick="verTicket('${p.id}')">Ticket</button>`
+          :`<button class="btnghost" onclick="verTicket('${p.id}')">Ticket</button>
+            <button class="btn2" onclick="editarPedido('${p.id}')">Editar</button>
+            <button class="btn2" onclick="entregar('${p.id}')">${p.entregado?"Reabrir":"Entregar"}</button>
+            <button class="btnbad" onclick="borrarPedido('${p.id}')">Eliminar</button>`}
+        </div>
+        <div class="mut" style="margin-top:8px">Desliza → entregar · ← eliminar · toca para ticket</div>
+      </div></div>`;}).join("")||'<p class="mut">Sin pedidos guardados.</p>';
+  for(const el of document.querySelectorAll(".order"))activarSwipe(el);
+}
+function activarSwipe(el){
+  let x0=null;
+  el.addEventListener("touchstart",e=>x0=e.touches[0].clientX,{passive:true});
+  el.addEventListener("touchmove",e=>{
+    if(x0===null)return;
+    const dx=e.touches[0].clientX-x0;
+    el.style.transform=`translateX(${Math.max(-110,Math.min(110,dx))}px)`;
+  },{passive:true});
+  el.addEventListener("touchend",e=>{
+    const dx=e.changedTouches[0].clientX-(x0||0);x0=null;
+    el.style.transform="";
+    const p=estado.pedidos.find(x=>x.id===el.dataset.id);
+    if(!p||p.esExtras)return;
+    if(dx>85)entregar(p.id);else if(dx<-85)borrarPedido(p.id);
+  });
+}
+window.verTicket=function(id){
+  const p=estado.pedidos.find(x=>x.id===id),t=totalesPedido(p,estado);
+  $("ticket").innerHTML=`<div class="ticket">
+    <div style="text-align:center"><b style="font-size:21px">VERONA</b><br>
+    <span style="color:#78716c">${new Date().toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"})}</span></div>
+    <hr><div>Cliente: <b>${esc(p.cliente)}</b>${p.entregado?" · ENTREGADO":""}</div><hr>
+    ${p.items.map(i=>`<div class="row"><span>${i.qty} × ${esc(prod(i.productoId)?.sabor||i.nombre)}</span><span>${dinero(i.qty*i.precio)}</span></div>`).join("")}
+    ${t.ahorro?`<div class="row"><span>Ahorro promociones</span><span>−${dinero(t.ahorro)}</span></div>`:""}
+    <div class="row"><span>Promoción</span><span>${t.detalle.join(" + ")||"—"}</span></div>
+    <hr><div class="row"><b>TOTAL</b><b style="font-size:20px">${dinero(t.total)}</b></div>
+    <div style="text-align:center;color:#78716c">¡Gracias por tu compra!</div></div>
+    ${p.esExtras?"":`<div style="height:11px"></div><button class="btn2" style="width:100%" onclick="editarPedido('${p.id}')">Editar pedido</button>`}`;
+  $("dlg-ticket").showModal();
+};
+window.abrirExtras=function(){
+  const ex=estado.pedidos.find(p=>p.esExtras);
+  extrasTemp=Object.fromEntries(estado.productos.map(p=>[p.id,0]));
+  if(ex)for(const i of ex.items)extrasTemp[i.productoId]=i.qty;
+  $("extras-def").checked=false;renderExtras();$("dlg-extras").showModal();
+};
+function renderExtras(){
+  $("extras-editor").innerHTML=estado.productos.map(p=>`
+    <div class="row"><span><b>${esc(p.sabor||p.nombre)}</b></span>
+    <span class="step"><button onclick="extrasCambiar('${p.id}',-1)">−</button>
+    <b>${extrasTemp[p.id]||0}</b><button onclick="extrasCambiar('${p.id}',1)">+</button></span></div>`).join("");
+  const n=Object.values(extrasTemp).reduce((s,q)=>s+q,0);
+  $("extras-total").textContent=`${n} pzas · ${dinero(n*25)} sin promoción`;
+}
+window.extrasCambiar=function(id,d){extrasTemp[id]=Math.max(0,(extrasTemp[id]||0)+d);renderExtras();};
+window.guardarExtras=function(){
+  if($("extras-def").checked)estado.extrasDefault={...extrasTemp};
+  const nuevo=pedidoExtras({...estado,extrasDefault:extrasTemp});
+  const i=estado.pedidos.findIndex(p=>p.esExtras);
+  if(i>=0)estado.pedidos[i]=nuevo;else estado.pedidos.unshift(nuevo);
+  cerrar("dlg-extras");persistir();
+  const t=totalesPedido(nuevo,estado);
+  toast(`Extras guardados · ${t.piezas} pzas · ${dinero(t.total)}`);
+};
+
+window.interpretarMensaje=function(){
+  const texto=$("mensaje").value.trim();
+  if(!texto)return toast("Pega primero el mensaje del cliente");
+  preview=interpretar(texto,estado.productos);
+  const filas=Object.entries(preview.items).map(([id,q])=>
+    `<div class="row"><span>${esc(prod(id).sabor||prod(id).nombre)}</span><b>${q}</b></div>`).join("");
+  $("preview").innerHTML=`
+    <p class="mut">Cliente detectado: <b style="color:var(--ink)">${esc(preview.cliente||"—")}</b></p>
+    ${filas||'<p class="mut">Sin productos detectados.</p>'}
+    ${preview.avisos.map(a=>`<p class="mut">⚠️ ${esc(a)}</p>`).join("")}`;
+  $("dlg-preview").showModal();
+};
+window.aplicarPreview=function(modo){
+  if(!preview)return;
+  if(preview.cliente)$("cliente").value=preview.cliente;
+  actual=modo==="reemplazar"?{...preview.items}:{...actual,...preview.items};
+  cerrar("dlg-preview");renderResumen();
+  toast(modo==="reemplazar"?"Pedido reemplazado":"Productos fusionados");
+};
+
+function renderPanadero(){
+  const c=consolidado(estado);
+  $("m-venta").textContent=dinero(c.venta);
+  $("m-costo").textContent=dinero(c.costo);
+  $("m-ganancia").textContent=dinero(c.ganancia);
+  const filas=Object.values(c.porProducto).sort((a,b)=>b.qty-a.qty);
+  $("tabla").innerHTML=filas.length?
+    `<table><tr><th>Producto</th><th>Pzas</th><th>Costo</th><th>Venta</th></tr>`+
+    filas.map(p=>`<tr><td>${esc(p.nombre)}</td><td><b>${p.qty}</b></td>
+      <td>${dinero(p.costo)}</td><td>${dinero(p.venta)}</td></tr>`).join("")+"</table>"
+    :'<p class="mut">No hay pedidos guardados hoy.</p>';
+  $("reporte").value=reportePanadero(estado);
+  $("plantilla").value=estado.plantilla;
+}
+window.copiarReporte=function(){
+  const r=$("reporte");r.select();
+  if(navigator.clipboard)navigator.clipboard.writeText(r.value).then(()=>toast("Reporte copiado"));
+  else{document.execCommand("copy");toast("Reporte copiado");}
+};
+window.guardarPlantilla=function(){
+  estado.plantilla=$("plantilla").value;persistir();renderPanadero();toast("Plantilla guardada");
+};
+
+function renderCatalogo(){
+  $("catalogo").innerHTML=estado.productos.map(p=>`
+    <div class="row"><span><b>${esc(p.nombre)}</b><br>
+      <span class="mut">${esc(p.categoria)} · costo ${dinero(p.costo)} · venta ${dinero(p.precio)}</span></span>
+      <span style="display:flex;gap:6px">
+        <button class="btn2" onclick="editarProducto('${p.id}')">Editar</button>
+        <button class="btnbad" onclick="borrarProducto('${p.id}')">🗑</button></span></div>`).join("");
+  $("categorias-lista").innerHTML=estado.categorias.map(c=>`
+    <div class="row"><span><b>${esc(c)}</b> <span class="mut">${estado.productos.filter(p=>p.categoria===c).length} producto(s)</span></span>
+    <button class="btnbad" onclick="borrarCategoria('${esc(c)}')">Eliminar</button></div>`).join("");
+  $("promos-lista").innerHTML=estado.promociones.map(pr=>`
+    <div class="row"><span><b>${esc(pr.nombre)}</b><br>
+      <span class="mut">${pr.tipo==="cantidad_precio"?`${pr.cantidad} por ${dinero(pr.precio)}`:`${pr.porcentaje}% desde ${dinero(pr.minimo)}`} · ${pr.activa?"Activa":"Desactivada"}</span></span>
+      <span style="display:flex;gap:6px">
+        <button class="btn2" onclick="editarPromo('${pr.id}')">Editar</button>
+        <button class="btnbad" onclick="borrarPromo('${pr.id}')">🗑</button></span></div>`).join("");
+  $("prod-categoria").innerHTML=estado.categorias.map(c=>`<option>${esc(c)}</option>`).join("");
+}
+window.editarProducto=function(id){
+  const p=prod(id);$("prod-id").value=id;$("prod-nombre").value=p.nombre;
+  $("prod-categoria").value=p.categoria;$("prod-costo").value=p.costo;$("prod-precio").value=p.precio;
+  $("dlg-producto").showModal();
+};
+window.nuevoProducto=function(){
+  $("prod-id").value="";$("prod-nombre").value="";$("prod-costo").value=14;$("prod-precio").value=25;
+  renderCatalogo();$("dlg-producto").showModal();
+};
+window.guardarProducto=function(){
+  const id=$("prod-id").value,nombre=$("prod-nombre").value.trim();
+  if(!nombre)return toast("Escribe el nombre del producto");
+  const datos={nombre,sabor:nombre.replace(/^Paste de /,""),categoria:$("prod-categoria").value,
+    costo:Number($("prod-costo").value)||0,precio:Number($("prod-precio").value)||0};
+  if(id)Object.assign(prod(id),datos);
+  else estado.productos.push({id:Date.now().toString(),...datos});
+  cerrar("dlg-producto");persistir();renderCatalogo();renderResumen();toast("Producto guardado");
+};
+window.borrarProducto=function(id){
+  confirmar("Eliminar producto","¿Seguro que quieres eliminar este producto del catálogo?",()=>{
+    estado.productos=estado.productos.filter(p=>p.id!==id);persistir();renderCatalogo();toast("Producto eliminado");
+  });
+};
+window.agregarCategoria=function(){
+  const c=$("nueva-categoria").value.trim();if(!c)return toast("Escribe la categoría");
+  if(!estado.categorias.includes(c))estado.categorias.push(c);
+  $("nueva-categoria").value="";persistir();renderCatalogo();renderResumen();toast("Categoría agregada");
+};
+window.borrarCategoria=function(c){
+  confirmar("Eliminar categoría",`¿Eliminar la categoría ${c}?`,()=>{
+    estado.categorias=estado.categorias.filter(x=>x!==c);persistir();renderCatalogo();renderResumen();
+  });
+};
+window.editarPromo=function(id){
+  const pr=estado.promociones.find(p=>p.id===id);
+  $("promo-id").value=id;$("promo-nombre").value=pr.nombre;$("promo-tipo").value=pr.tipo;
+  $("promo-cantidad").value=pr.cantidad;$("promo-precio").value=pr.precio;
+  $("promo-porcentaje").value=pr.porcentaje;$("promo-minimo").value=pr.minimo;
+  $("promo-activa").checked=pr.activa;$("dlg-promo").showModal();
+};
+window.nuevaPromo=function(){
+  $("promo-id").value="";$("promo-nombre").value="";$("promo-tipo").value="cantidad_precio";
+  $("promo-cantidad").value=3;$("promo-precio").value=70;$("promo-porcentaje").value=10;
+  $("promo-minimo").value=250;$("promo-activa").checked=true;$("dlg-promo").showModal();
+};
+window.guardarPromo=function(){
+  const id=$("promo-id").value,nombre=$("promo-nombre").value.trim();
+  if(!nombre)return toast("Escribe el nombre de la promoción");
+  const datos={nombre,tipo:$("promo-tipo").value,categoria:"Pastes",
+    cantidad:Number($("promo-cantidad").value)||0,precio:Number($("promo-precio").value)||0,
+    porcentaje:Number($("promo-porcentaje").value)||0,minimo:Number($("promo-minimo").value)||0,
+    activa:$("promo-activa").checked};
+  if(id)Object.assign(estado.promociones.find(p=>p.id===id),datos);
+  else estado.promociones.push({id:"promo_"+Date.now(),...datos});
+  cerrar("dlg-promo");persistir();renderCatalogo();renderResumen();toast("Promoción guardada");
+};
+window.borrarPromo=function(id){
+  confirmar("Eliminar promoción","¿Seguro que quieres eliminar esta promoción?",()=>{
+    estado.promociones=estado.promociones.filter(p=>p.id!==id);persistir();renderCatalogo();renderResumen();
+  });
+};
+window.cerrar=cerrar;
+
+function renderTodo(){renderPedidos();}
+renderResumen();renderPedidos();

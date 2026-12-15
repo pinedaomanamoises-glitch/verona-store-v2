@@ -1,41 +1,40 @@
 # Verona Store v2
 
-Gestor de pedidos de pastes para Verona. Versión nueva, en un solo archivo
-`index.html`, pensada para publicarse con GitHub Pages y compartirse con un link.
+Gestor de pedidos de pastes para Verona, con el mismo diseño violeta oscuro y
+las mismas funciones de la app original: pedidos, mejor promoción automática,
+Extras por defecto editables, intérprete de mensajes con vista previa
+(fusionar/reemplazar), ticket, deslizar para entregar/eliminar, consolidado
+del panadero, reporte de WhatsApp con plantilla editable, catálogo,
+categorías y promociones editables.
 
 El repositorio anterior `verona-store` se conserva intacto mientras esta
 versión trabaja. Cuando la v2 lleve unos meses jalando bien, el anterior se
 puede eliminar por completo.
 
-## Funciones
+## Estructura
 
-- Pedidos por cliente con ticket y total a cobrar.
-- **Mejor promoción automática** según la cantidad de pastes: combina y
-  repite las promociones configuradas y deja el resto a $25.
-  Promociones actuales: 4 por $90, 5 por $110 y 6 por $130.
-- Pedido **“Extras” por defecto** al abrir la app por primera vez y al
-  reiniciar el día, con botón para editar cantidades por sabor y guardar.
-  Se vende a $25 sin promoción. Una casilla permite dejar las cantidades
-  editadas como predeterminadas.
-- Intérprete de mensajes tipo WhatsApp en el navegador, sin backend ni
-  claves de API: detecta cantidades, sabores y nombre del cliente.
-- Vista **Para Panadero**: piezas por sabor, costo, venta esperada, ganancia
-  estimada y reporte listo para copiar a WhatsApp.
-- Catálogo de 20 pastes, costo $14 y venta $25.
+- `index.html` — pantallas y modales
+- `css/styles.css` — tema violeta oscuro, Plus Jakarta Sans
+- `js/app.js` — interfaz, pedidos, ticket, swipe, editores
+- `js/verona.js` — mejor promoción, totales, consolidado y reporte
+- `js/store.js` — estado local y configuración inicial
+- `js/parser.js` — intérprete local de mensajes
+- `.github/workflows/pages.yml` — despliegue a GitHub Pages
 
-## Datos
+## Configuración actual
 
-Los pedidos se guardan en el navegador de cada dispositivo (`localStorage`).
-Cada teléfono o computadora tiene su propia copia del día.
+- Promociones: 4 pastes por $90, 5 por $110, 6 por $130 (mejor combinación
+  automática, resto a $25).
+- Extras por defecto: 24 piezas / $600, a $25 sin promoción, editables por
+  sabor y restaurados al reiniciar el día.
+- Catálogo: 20 pastes, costo $14, venta $25. Categorías: Pastes, Pan de
+  muerto y Pizzas.
 
-## Publicar con GitHub Pages
+## Publicar
 
-1. En el repositorio, **Settings → Pages**.
-2. Source: **Deploy from a branch**, rama `main`, carpeta `/ (root)`.
-3. El link queda como `https://pinedaomanamoises-glitch.github.io/verona-store-v2/`.
+Settings → Pages → Deploy from a branch → `main` / (root), o con el workflow
+incluido. Link: https://pinedaomanamoises-glitch.github.io/verona-store-v2/
 
-## Actualizar
-
-Editar `index.html` y subir el cambio a la rama `main`. Las promociones se
-configuran en la constante `PROMOCIONES` del script y el catálogo en
-`PRODUCTOS_BASE`.
+Nota: en GitHub Pages los datos viven en el navegador de cada teléfono y el
+intérprete de mensajes corre localmente. Para pedidos compartidos en tiempo
+real entre teléfonos se necesitaría además un backend alojado.

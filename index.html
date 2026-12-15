@@ -3,157 +3,122 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Verona — Gestor de Pedidos</title>
+<title>Verona — Control de Ventas y Pedidos</title>
+<meta name="theme-color" content="#050505">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-<style>
-:root{--v:#6d28d9;--v2:#8b5cf6;--v3:#ede9fe;--bg:#f6f4fb;--card:#fff;--ink:#211a33;--mut:#7a7390;--line:#e7e2f2;--ok:#059669;--bad:#dc2626;--amber:#d97706}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:linear-gradient(135deg,#4c1d95,#7c3aed 55%,#a78bfa);color:#fff;padding:22px 18px 18px;border-radius:0 0 28px 28px;box-shadow:0 10px 30px rgba(109,40,217,.25)}
-.wrap{max-width:980px;margin:auto}
-.brand{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-h1{margin:0;font-size:34px;letter-spacing:-.5px}.sub{opacity:.92;margin-top:2px;font-size:14px}
-.chip{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:7px 12px;font-weight:700;font-size:13px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
-.stat{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:10px 12px}
-.stat small{display:block;opacity:.85;font-size:11px;text-transform:uppercase;letter-spacing:.06em}.stat b{font-size:20px}
-nav{position:sticky;top:0;z-index:20;background:rgba(246,244,251,.92);backdrop-filter:blur(10px);padding:12px}
-.tabs{max-width:980px;margin:auto;display:flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px;box-shadow:0 4px 18px rgba(76,29,149,.08)}
-.tabs button{flex:1;border:0;background:transparent;padding:11px 6px;border-radius:999px;font:inherit;font-weight:800;color:var(--mut);cursor:pointer}
-.tabs button.on{background:var(--v);color:#fff;box-shadow:0 6px 16px rgba(109,40,217,.35)}
-main{max-width:980px;margin:auto;padding:2px 14px 118px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin:14px 0;box-shadow:0 6px 24px rgba(76,29,149,.06)}
-h2{margin:0 0 6px;font-size:19px}h3{margin:16px 0 8px;font-size:15px}
-.mut{color:var(--mut);font-size:13.5px;line-height:1.45}
-label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:12px 0 6px}
-input,textarea,select{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:14px;font:inherit;background:#fbfaff;color:var(--ink)}
-input:focus,textarea:focus{outline:2px solid var(--v2);border-color:transparent;background:#fff}
-.btn{background:linear-gradient(135deg,var(--v),var(--v2));color:#fff;border:0;border-radius:14px;padding:14px 18px;font:inherit;font-weight:800;cursor:pointer;width:100%;box-shadow:0 8px 20px rgba(109,40,217,.28)}
-.btn:active{transform:scale(.99)}
-.btn2{background:var(--v3);color:var(--v);border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:800;cursor:pointer}
-.btnbad{background:#fee2e2;color:var(--bad);border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:800;cursor:pointer}
-.btnghost{background:#fff;color:var(--mut);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;font:inherit;font-weight:800;cursor:pointer}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
-.prod{border:1.5px solid var(--line);background:#fff;border-radius:18px;padding:13px;text-align:left;cursor:pointer;font:inherit;transition:.15s}
-.prod:hover{border-color:var(--v2);transform:translateY(-1px)}
-.prod.sel{border-color:var(--v);background:#f5f0ff;box-shadow:0 6px 16px rgba(109,40,217,.14)}
-.prod .emoji{font-size:24px}.prod b{display:block;margin:6px 0 2px;font-size:14.5px;line-height:1.25}
-.prod span{color:var(--mut);font-size:12.5px}.prod .q{float:right;background:var(--v);color:#fff;border-radius:999px;min-width:26px;text-align:center;padding:2px 7px;font-weight:800}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
-.row:last-child{border-bottom:0}
-.step{display:flex;align-items:center;gap:9px}.step button{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-size:19px;cursor:pointer;color:var(--v);font-weight:800}
-.badge{background:var(--v3);color:var(--v);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;white-space:nowrap}
-.badge.ok{background:#d1fae5;color:var(--ok)}.badge.amber{background:#fef3c7;color:var(--amber)}
-.total{font-size:24px;font-weight:800}.ok{color:var(--ok)}
-.order{border:1.5px solid var(--line);border-radius:18px;padding:14px;margin:10px 0;background:#fff}
-.order.done{opacity:.62}.order h3{margin:0;font-size:16px}
-.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1;min-width:96px}
-.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.metric{background:linear-gradient(160deg,#f5f0ff,#ede9fe);border:1px solid var(--line);border-radius:18px;padding:14px;text-align:center}
-.metric small{color:var(--mut);font-weight:700;font-size:12px}.metric b{display:block;font-size:22px;color:var(--v);margin-top:4px}
-table{width:100%;border-collapse:collapse;font-size:14px}th{color:var(--mut);text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
-th,td{padding:10px 6px;border-bottom:1px solid var(--line)}
-#bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
-#bar .in{max-width:980px;margin:auto;display:flex;gap:14px;align-items:center}#bar .btn{flex:1}
-dialog{border:0;border-radius:24px;padding:22px;max-width:94vw;width:560px;box-shadow:0 24px 60px rgba(0,0,0,.25);font-family:inherit}
-dialog::backdrop{background:rgba(33,26,51,.5)}
-.ticket{background:#fffdf5;border:1.5px dashed #d6c9a8;border-radius:16px;padding:16px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
-.hide{display:none!important}
-#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:#211a33;color:#fff;padding:12px 18px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:50;box-shadow:0 12px 30px rgba(0,0,0,.25)}
-#toast.show{opacity:1;transform:translateX(-50%)}
-@media(max-width:560px){.stats{grid-template-columns:repeat(3,1fr)}.stat b{font-size:16px}.metrics{grid-template-columns:1fr 1fr 1fr}.metric b{font-size:17px}h1{font-size:29px}}
-</style>
+<link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-<header><div class="wrap">
-  <div class="brand"><div><h1>Verona</h1><div class="sub">Control de ventas y pedidos</div></div>
-  <span class="chip" id="fecha"></span></div>
-  <div class="stats">
-    <div class="stat"><small>Pedidos</small><b id="st-pedidos">0</b></div>
-    <div class="stat"><small>Piezas hoy</small><b id="st-piezas">0</b></div>
-    <div class="stat"><small>Venta esperada</small><b id="st-venta">$0</b></div>
+<div class="wrap">
+<header>
+  <div class="brand">
+    <div><h1>Verona</h1><div class="sub">Control de Ventas y Pedidos</div></div>
+    <button class="iconbtn" id="btn-menu" onclick="menu()" aria-label="Menú">☰</button>
   </div>
-</div></header>
+  <div class="menu hide" id="menu">
+    <button onclick="reiniciarDia()">🔄 Reiniciar día</button>
+    <button onclick="document.getElementById('menu').classList.add('hide');ver('catalogo')">🏷️ Catálogo y promociones</button>
+    <button onclick="document.getElementById('menu').classList.add('hide');alert('Verona Store v2\nCreado por Nata Omaña')">ℹ️ Acerca de</button>
+  </div>
+</header>
 
 <nav><div class="tabs">
   <button id="t-pedidos" class="on" onclick="ver('pedidos')">Pedidos</button>
-  <button id="t-panadero" onclick="ver('panadero')">Para Panadero</button>
+  <button id="t-panadero" onclick="ver('panadero')">Para Panadero<span class="badgeN" id="badge-panadero">0</span></button>
   <button id="t-catalogo" onclick="ver('catalogo')">Catálogo</button>
 </div></nav>
 
 <main>
 <section id="v-pedidos">
   <div class="card">
-    <h2>✨ Intérprete de pedidos</h2>
-    <p class="mut">Pega el mensaje de WhatsApp o Messenger y la app detecta cliente, sabores y cantidades. Ejemplo: “Hola, me das 3 pastes de hawaino y 2 de nutella a nombre de Carlos”.</p>
-    <textarea id="mensaje" rows="3" placeholder="Pega aquí el mensaje del cliente…"></textarea>
+    <h2>✨ Intérprete de Pedidos IA (WhatsApp/Chat)</h2>
+    <p class="mut">Pega el mensaje del cliente y detecta nombre, sabores y cantidades. Ejemplo: “Hola, me das 3 pastes de hawaino y 2 de nutella a nombre de Carlos”.</p>
+    <textarea id="mensaje" rows="3" placeholder="Pega aquí el mensaje de WhatsApp o Messenger…"></textarea>
     <div style="height:10px"></div>
-    <button class="btn" onclick="interpretar()">Interpretar mensaje</button>
-    <p class="mut" id="aviso"></p>
+    <button class="btn" onclick="interpretarMensaje()">Interpretar mensaje</button>
   </div>
 
   <div class="card">
-    <h2 id="titulo-form">Nuevo pedido</h2>
+    <h2 id="titulo-form">Nuevo Pedido</h2>
     <label>Nombre del cliente *</label>
     <input id="cliente" placeholder="¿A nombre de quién?">
-    <label>Toca un sabor para agregarlo</label>
-    <div class="grid" id="grid"></div>
+    <label>Categorías</label>
+    <div class="catgrid" id="categorias"></div>
     <h3>Resumen de la orden</h3>
     <div id="resumen"></div>
-    <div class="row"><span>Promoción automática <span class="badge ok">la mejor posible</span></span><b id="promo" class="ok">—</b></div>
-    <div class="row"><span>Ahorro por promoción</span><b id="ahorro" class="ok">$0</b></div>
-    <div class="row"><span class="total">Total a cobrar</span><span class="total" id="total">$0</span></div>
-    <p class="mut">La promoción se calcula sola combinando las configuradas según la cantidad de pastes; el resto se cobra a $25.</p>
+    <h3>Promoción</h3>
+    <div id="promos-sel"></div>
+    <p class="mut">La promoción automática combina y repite las configuradas según la cantidad de pastes y deja el resto a $25. Con la configuración actual: 4 = $90, 6 = $130, 7 = $155, 9 = $200, 11 = $240.</p>
+    <div class="row"><span>Ahorro por promoción</span><b id="ahorro" class="ok">$0.00</b></div>
+    <div class="row"><span class="total">Total a cobrar</span><span class="total" id="total">$0.00</span></div>
   </div>
 
   <div class="card">
-    <h2>Pedidos guardados <span class="badge" id="conteo"></span></h2>
+    <h2>Pedidos Guardados</h2>
     <div id="lista"></div>
-    <div style="height:12px"></div>
-    <button class="btnbad" style="width:100%" onclick="reiniciarDia()">Reiniciar día</button>
-    <p class="mut">Al reiniciar el día se borran los pedidos y “Extras” vuelve a sus cantidades por defecto.</p>
   </div>
 </section>
 
 <section id="v-panadero" class="hide">
   <div class="card"><h2>Consolidado del día</h2>
     <div class="metrics">
-      <div class="metric"><small>Venta esperada</small><b id="m-venta">$0</b></div>
-      <div class="metric"><small>Costo panadero</small><b id="m-costo">$0</b></div>
-      <div class="metric"><small>Ganancia est.</small><b id="m-ganancia">$0</b></div>
+      <div class="metric"><small>Venta esperada</small><b id="m-venta">$0.00</b></div>
+      <div class="metric"><small>Costo panadero</small><b id="m-costo">$0.00</b></div>
+      <div class="metric"><small>Ganancia est.</small><b id="m-ganancia">$0.00</b></div>
     </div>
     <div style="height:8px"></div><div id="tabla"></div>
   </div>
   <div class="card"><h2>Reporte para WhatsApp</h2>
     <textarea id="reporte" rows="11" readonly></textarea>
     <div style="height:10px"></div>
-    <button class="btn" onclick="copiar()">Copiar reporte</button>
+    <button class="btn" onclick="copiarReporte()">Copiar reporte</button>
+    <label>Plantilla del reporte</label>
+    <textarea id="plantilla" rows="6"></textarea>
+    <p class="mut">Variables: {fecha} {categorias_piezas} {productos} {costo_total} {total_pedidos}</p>
+    <button class="btn2" style="width:100%" onclick="guardarPlantilla()">Guardar plantilla</button>
   </div>
 </section>
 
 <section id="v-catalogo" class="hide">
-  <div class="card"><h2>Catálogo de pastes</h2><div id="catalogo"></div></div>
-  <div class="card"><h2>Promociones configuradas</h2><div id="promos"></div>
-    <p class="mut">La app aplica automáticamente la mejor combinación posible según la cantidad. Para cambiar promociones o precios se actualiza el código en GitHub.</p>
+  <div class="card"><h2>Catálogo</h2><div id="catalogo"></div>
+    <div style="height:11px"></div>
+    <button class="btn" onclick="nuevoProducto()">+ Agregar producto</button>
   </div>
+  <div class="card"><h2>Categorías</h2><div id="categorias-lista"></div>
+    <label>Nueva categoría</label>
+    <input id="nueva-categoria" placeholder="Ej. Pan de muerto">
+    <div style="height:10px"></div>
+    <button class="btn2" style="width:100%" onclick="agregarCategoria()">Agregar categoría</button>
+  </div>
+  <div class="card"><h2>Promociones</h2><div id="promos-lista"></div>
+    <div style="height:11px"></div>
+    <button class="btn" onclick="nuevaPromo()">+ Agregar promoción</button>
+  </div>
+  <p class="mut" style="text-align:center">Verona Store v2 · Creado por Nata Omaña</p>
 </section>
 </main>
+</div>
 
 <div id="bar"><div class="in">
-  <div><div class="mut">Total del pedido</div><b id="bar-total" style="font-size:20px">$0</b></div>
-  <button class="btn" onclick="guardarPedido()">Guardar pedido</button>
+  <b id="bar-total" style="white-space:nowrap">TOTAL · 0 PZAS $0.00</b>
+  <button class="btn" onclick="guardarPedido()">Guardar Pedido</button>
 </div></div>
 
-<dialog id="dlg-extras">
-  <h2>Editar Extras</h2>
-  <p class="mut">Ajusta la cantidad de cada sabor por separado. Los Extras se venden a $25 sin promoción.</p>
-  <div id="extras-editor" style="max-height:52vh;overflow:auto"></div>
-  <label style="display:flex;gap:9px;align-items:flex-start;font-weight:600;color:var(--ink)">
+<dialog id="dlg-cat"><h2 id="cat-titulo"></h2>
+  <div id="cat-lista" style="max-height:55vh;overflow:auto"></div>
+  <div style="height:12px"></div>
+  <button class="btn" onclick="cerrar('dlg-cat')">Listo</button>
+</dialog>
+
+<dialog id="dlg-extras"><h2>Editar Extras</h2>
+  <p class="mut">Ajusta cada sabor por separado. Los Extras se venden a $25 sin promoción.</p>
+  <div id="extras-editor" style="max-height:50vh;overflow:auto"></div>
+  <div class="row"><b id="extras-total"></b></div>
+  <label style="display:flex;gap:9px;align-items:flex-start;color:var(--ink);font-weight:600">
     <input type="checkbox" id="extras-def" style="width:auto;margin-top:3px">
-    Dejar estas cantidades como predeterminadas al reiniciar el día
-  </label>
-  <div style="display:flex;gap:9px;margin-top:14px">
+    Dejar estas cantidades como predeterminadas al reiniciar el día</label>
+  <div style="display:flex;gap:9px;margin-top:13px">
     <button class="btnghost" style="flex:1" onclick="cerrar('dlg-extras')">Cancelar</button>
     <button class="btn" style="flex:1" onclick="guardarExtras()">Guardar Extras</button>
   </div>
@@ -164,237 +129,56 @@ dialog::backdrop{background:rgba(33,26,51,.5)}
   <button class="btn" onclick="cerrar('dlg-ticket')">Cerrar</button>
 </dialog>
 
+<dialog id="dlg-preview"><h2>Vista previa del mensaje</h2>
+  <div id="preview"></div>
+  <div style="display:flex;gap:9px;margin-top:14px;flex-wrap:wrap">
+    <button class="btnghost" style="flex:1" onclick="cerrar('dlg-preview')">Cancelar</button>
+    <button class="btn2" style="flex:1" onclick="aplicarPreview('fusionar')">Fusionar</button>
+    <button class="btn" style="flex:1" onclick="aplicarPreview('reemplazar')">Reemplazar</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-confirmar"><h2 id="conf-titulo"></h2>
+  <p class="mut" id="conf-texto"></p>
+  <div style="display:flex;gap:9px;margin-top:14px">
+    <button class="btnghost" style="flex:1" onclick="cerrar('dlg-confirmar')">Cancelar</button>
+    <button class="btn" style="flex:1" onclick="confirmarSi()">Sí, continuar</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-producto"><h2>Producto</h2>
+  <input type="hidden" id="prod-id">
+  <label>Nombre</label><input id="prod-nombre">
+  <label>Categoría</label><select id="prod-categoria"></select>
+  <label>Costo</label><input id="prod-costo" type="number" step="0.5">
+  <label>Precio de venta</label><input id="prod-precio" type="number" step="0.5">
+  <div style="display:flex;gap:9px;margin-top:16px">
+    <button class="btnghost" style="flex:1" onclick="cerrar('dlg-producto')">Cancelar</button>
+    <button class="btn" style="flex:1" onclick="guardarProducto()">Guardar</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-promo"><h2>Promoción</h2>
+  <input type="hidden" id="promo-id">
+  <label>Nombre</label><input id="promo-nombre">
+  <label>Tipo</label>
+  <select id="promo-tipo">
+    <option value="cantidad_precio">Cantidad por precio</option>
+    <option value="porcentaje">Porcentaje</option>
+  </select>
+  <label>Cantidad de piezas</label><input id="promo-cantidad" type="number">
+  <label>Precio del grupo</label><input id="promo-precio" type="number">
+  <label>Porcentaje %</label><input id="promo-porcentaje" type="number">
+  <label>Monto mínimo</label><input id="promo-minimo" type="number">
+  <label style="display:flex;gap:9px;align-items:center;color:var(--ink)">
+    <input type="checkbox" id="promo-activa" style="width:auto"> Activa</label>
+  <div style="display:flex;gap:9px;margin-top:14px">
+    <button class="btnghost" style="flex:1" onclick="cerrar('dlg-promo')">Cancelar</button>
+    <button class="btn" style="flex:1" onclick="guardarPromo()">Guardar</button>
+  </div>
+</dialog>
+
 <div id="toast"></div>
-
-<script>
-const SABORES=[["Frutos Rojos","🍓"],["Piña con Queso","🍍"],["Fresa con Queso","🍓"],["Zarzamora con Queso","🫐"],
-["Crema Pastelera","🍮"],["Arroz con Leche","🍚"],["Manzana con Queso","🍎"],["Nutella","🍫"],["Cajeta","🍯"],
-["Hawaino","🍕"],["Pepperoni","🍕"],["Jamón a la Crema","🥓"],["Picadillo","🥩"],["Choriqueso","🧀"],
-["Salchicha a la Crema","🌭"],["Frijol con Chorizo","🫘"],["Mole","🍗"],["3 Quesos","🧀"],
-["Tinga de Pollo","🍗"],["Papa con Carne","🥔"]];
-const PRODUCTOS=SABORES.map((s,i)=>({id:String(i+1),sabor:s[0],emoji:s[1],nombre:"Paste de "+s[0],costo:14,precio:25}));
-const PROMOCIONES=[
-  {nombre:"4 pastes por $90",cantidad:4,precio:90},
-  {nombre:"5 pastes por $110",cantidad:5,precio:110},
-  {nombre:"6 pastes por $130",cantidad:6,precio:130}
-];
-const PRECIO=25,COSTO=14;
-let estado=cargar(),actual={},editando=null,extrasTemp={};
-
-function cargar(){
-  try{const e=JSON.parse(localStorage.getItem("verona_v2"));if(e&&Array.isArray(e.pedidos))return e;}catch(_){}
-  const e={pedidos:[],extrasDefault:Object.fromEntries(PRODUCTOS.map(p=>[p.id,1]))};
-  e.pedidos=[pedidoExtras(e.extrasDefault)];
-  localStorage.setItem("verona_v2",JSON.stringify(e));return e;
-}
-function guardar(){localStorage.setItem("verona_v2",JSON.stringify(estado));}
-function pedidoExtras(c){return{id:"extras",cliente:"Extras",esExtras:true,entregado:false,
-  items:Object.entries(c).filter(([,q])=>q>0).map(([id,q])=>({id,q}))};}
-function prod(id){return PRODUCTOS.find(p=>p.id===id);}
-function dinero(n){return "$"+Number(n).toFixed(2).replace(/\.00$/,"");}
-function toast(t){const e=document.getElementById("toast");e.textContent=t;e.classList.add("show");
-  setTimeout(()=>e.classList.remove("show"),2400);}
-function cerrar(id){document.getElementById(id).close();}
-
-/* Mejor promoción posible: combina y repite grupos, resto a $25 */
-function mejorPromo(n){
-  const dp=[{costo:0,detalle:[]}];
-  for(let i=1;i<=n;i++){
-    let mejor={costo:dp[i-1].costo+PRECIO,detalle:dp[i-1].detalle};
-    for(const pr of PROMOCIONES)if(i>=pr.cantidad){
-      const c=dp[i-pr.cantidad].costo+pr.precio;
-      if(c<mejor.costo)mejor={costo:c,detalle:[...dp[i-pr.cantidad].detalle,pr.nombre]};
-    }
-    dp.push(mejor);
-  }
-  return{total:dp[n].costo,ahorro:n*PRECIO-dp[n].costo,detalle:dp[n].detalle};
-}
-function totales(p){
-  const piezas=p.items.reduce((s,i)=>s+i.q,0);
-  if(p.esExtras)return{piezas,total:piezas*PRECIO,ahorro:0,detalle:["Sin promoción"]};
-  const m=mejorPromo(piezas);return{piezas,total:m.total,ahorro:m.ahorro,detalle:m.detalle};
-}
-function ver(v){
-  for(const x of["pedidos","panadero","catalogo"]){
-    document.getElementById("v-"+x).classList.toggle("hide",x!==v);
-    document.getElementById("t-"+x).classList.toggle("on",x===v);
-  }
-  document.getElementById("bar").style.display=v==="pedidos"?"block":"none";
-  if(v==="panadero")renderPanadero();
-}
-function renderGrid(){
-  document.getElementById("grid").innerHTML=PRODUCTOS.map(p=>`
-    <button class="prod ${actual[p.id]?"sel":""}" onclick="sumar('${p.id}')">
-      ${actual[p.id]?`<span class="q">${actual[p.id]}</span>`:""}
-      <span class="emoji">${p.emoji}</span><b>${p.sabor}</b><span>$${p.precio} · costo $${p.costo}</span>
-    </button>`).join("");
-}
-function sumar(id){actual[id]=(actual[id]||0)+1;renderResumen();}
-function cambiar(id,d){actual[id]=Math.max(0,(actual[id]||0)+d);if(!actual[id])delete actual[id];renderResumen();}
-function renderResumen(){
-  renderGrid();
-  const items=Object.entries(actual);
-  document.getElementById("resumen").innerHTML=items.length?items.map(([id,q])=>`
-    <div class="row"><span>${prod(id).emoji} <b>${prod(id).sabor}</b>
-      <span class="mut">${q} × $25</span></span>
-      <span class="step"><button onclick="cambiar('${id}',-1)">−</button><b>${q}</b>
-      <button onclick="cambiar('${id}',1)">+</button></span></div>`).join("")
-    :'<p class="mut">No se han añadido productos aún. Toca un sabor para agregarlo.</p>';
-  const piezas=items.reduce((s,[,q])=>s+q,0),m=mejorPromo(piezas);
-  document.getElementById("promo").textContent=m.detalle.length?m.detalle.join(" + "):"Sin promoción";
-  document.getElementById("ahorro").textContent=dinero(m.ahorro);
-  document.getElementById("total").textContent=dinero(m.total);
-  document.getElementById("bar-total").textContent=dinero(m.total);
-}
-function renderPedidos(){
-  document.getElementById("conteo").textContent=estado.pedidos.length;
-  let piezas=0,venta=0;
-  document.getElementById("lista").innerHTML=estado.pedidos.map(p=>{
-    const t=totales(p);piezas+=t.piezas;venta+=t.total;
-    return `<div class="order ${p.entregado?"done":""}">
-      <div class="row" style="border:0;padding:0"><h3>${p.cliente}</h3><b>${dinero(t.total)}</b></div>
-      <div class="mut">${t.piezas} piezas · ${t.detalle.join(" + ")||"Sin promoción"}
-        ${p.esExtras?'· <span class="badge">Por defecto</span>':""}
-        ${p.entregado?'· <span class="badge ok">Entregado</span>':""}</div>
-      <div class="mut">${p.items.map(i=>`${i.q} ${prod(i.id).sabor}`).join(" · ")}</div>
-      <div class="actions">
-      ${p.esExtras?`<button class="btn2" onclick="abrirExtras()">Editar Extras</button>
-                    <button class="btnghost" onclick="verTicket('${p.id}')">Ticket</button>`
-        :`<button class="btnghost" onclick="verTicket('${p.id}')">Ticket</button>
-          <button class="btn2" onclick="editarPedido('${p.id}')">Editar</button>
-          <button class="btn2" onclick="entregar('${p.id}')">${p.entregado?"Reabrir":"Entregar"}</button>
-          <button class="btnbad" onclick="borrarPedido('${p.id}')">Eliminar</button>`}
-      </div></div>`;}).join("")||'<p class="mut">Sin pedidos guardados.</p>';
-  document.getElementById("st-pedidos").textContent=estado.pedidos.length;
-  document.getElementById("st-piezas").textContent=piezas;
-  document.getElementById("st-venta").textContent=dinero(venta);
-}
-function guardarPedido(){
-  const cliente=document.getElementById("cliente").value.trim();
-  const items=Object.entries(actual).map(([id,q])=>({id,q}));
-  if(!cliente)return toast("Escribe el nombre del cliente");
-  if(!items.length)return toast("Agrega al menos un paste");
-  if(editando){
-    const p=estado.pedidos.find(x=>x.id===editando);p.cliente=cliente;p.items=items;editando=null;
-    document.getElementById("titulo-form").textContent="Nuevo pedido";toast("Pedido actualizado");
-  }else{
-    estado.pedidos.push({id:Date.now().toString(),cliente,entregado:false,items});
-    toast("Pedido guardado · "+dinero(totales({items}).total));
-  }
-  actual={};document.getElementById("cliente").value="";
-  guardar();renderResumen();renderPedidos();
-}
-function editarPedido(id){
-  const p=estado.pedidos.find(x=>x.id===id);editando=id;
-  document.getElementById("cliente").value=p.cliente;
-  actual=Object.fromEntries(p.items.map(i=>[i.id,i.q]));
-  document.getElementById("titulo-form").textContent="Editar pedido";
-  renderResumen();window.scrollTo({top:0,behavior:"smooth"});
-}
-function entregar(id){const p=estado.pedidos.find(x=>x.id===id);p.entregado=!p.entregado;guardar();renderPedidos();}
-function borrarPedido(id){if(confirm("¿Eliminar este pedido?")){
-  estado.pedidos=estado.pedidos.filter(x=>x.id!==id);guardar();renderPedidos();toast("Pedido eliminado");}}
-function reiniciarDia(){
-  if(!confirm("¿Reiniciar el día? Se borran los pedidos y Extras vuelve a sus cantidades por defecto."))return;
-  estado.pedidos=[pedidoExtras(estado.extrasDefault)];
-  actual={};editando=null;document.getElementById("cliente").value="";
-  guardar();renderResumen();renderPedidos();toast("Día reiniciado · Extras por defecto");
-}
-function abrirExtras(){
-  const ex=estado.pedidos.find(p=>p.esExtras);
-  extrasTemp=Object.fromEntries(PRODUCTOS.map(p=>[p.id,0]));
-  if(ex)for(const i of ex.items)extrasTemp[i.id]=i.q;
-  document.getElementById("extras-def").checked=false;
-  renderExtras();document.getElementById("dlg-extras").showModal();
-}
-function renderExtras(){
-  document.getElementById("extras-editor").innerHTML=PRODUCTOS.map(p=>`
-    <div class="row"><span>${p.emoji} <b>${p.sabor}</b></span>
-    <span class="step"><button onclick="extrasTemp['${p.id}']=Math.max(0,extrasTemp['${p.id}']-1);renderExtras()">−</button>
-    <b>${extrasTemp[p.id]}</b>
-    <button onclick="extrasTemp['${p.id}']++;renderExtras()">+</button></span></div>`).join("");
-}
-function guardarExtras(){
-  const i=estado.pedidos.findIndex(p=>p.esExtras),nuevo=pedidoExtras(extrasTemp);
-  if(i>=0)estado.pedidos[i]=nuevo;else estado.pedidos.unshift(nuevo);
-  if(document.getElementById("extras-def").checked)estado.extrasDefault={...extrasTemp};
-  guardar();cerrar("dlg-extras");renderPedidos();
-  const t=totales(nuevo);toast(`Extras guardados · ${t.piezas} pzas · ${dinero(t.total)}`);
-}
-function verTicket(id){
-  const p=estado.pedidos.find(x=>x.id===id),t=totales(p);
-  document.getElementById("ticket").innerHTML=`<div class="ticket">
-    <div style="text-align:center"><b style="font-size:20px">VERONA</b><br>
-    <span class="mut">${new Date().toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"})}</span></div>
-    <hr><div>Cliente: <b>${p.cliente}</b> ${p.entregado?"· ENTREGADO":""}</div><hr>
-    ${p.items.map(i=>`<div class="row"><span>${i.q} × ${prod(i.id).sabor}</span><span>${dinero(i.q*PRECIO)}</span></div>`).join("")}
-    ${t.ahorro?`<div class="row"><span>Ahorro promociones</span><span>−${dinero(t.ahorro)}</span></div>`:""}
-    <div class="row"><span>Promoción</span><span>${t.detalle.join(" + ")||"—"}</span></div>
-    <hr><div class="row"><b>TOTAL</b><b style="font-size:20px">${dinero(t.total)}</b></div>
-    <div style="text-align:center" class="mut">¡Gracias por tu compra!</div></div>`;
-  document.getElementById("dlg-ticket").showModal();
-}
-function norm(s){return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");}
-function interpretar(){
-  const texto=document.getElementById("mensaje").value,t=norm(texto);
-  const nums={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12};
-  const hallados={};
-  for(const p of PRODUCTOS){
-    const clave=norm(p.sabor).split(" ")[0];
-    if(!t.includes(clave))continue;
-    const re=new RegExp("(\\d+|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)?\\s*(?:pastes?\\s*(?:de\\s*)?)?"+clave);
-    const m=t.match(re);
-    hallados[p.id]=m&&m[1]?(parseInt(m[1])||nums[m[1]]||1):1;
-  }
-  const nombre=texto.match(/a nombre de\s+([A-Za-zÁÉÍÓÚáéíóúñÑ]+)/i)||texto.match(/para\s+([A-ZÁÉÍÓÚ][a-záéíóúñ]+)/);
-  if(nombre)document.getElementById("cliente").value=nombre[1];
-  actual={...actual,...hallados};renderResumen();
-  const n=Object.keys(hallados).length,piezas=Object.values(hallados).reduce((s,q)=>s+q,0);
-  document.getElementById("aviso").textContent=n
-    ?`Detecté ${piezas} paste(s) en ${n} sabor(es)${nombre?" para "+nombre[1]:""}. Revisa y guarda el pedido.`
-    :"No detecté sabores. Revisa el mensaje o agrega los pastes tocando los sabores.";
-  if(n)toast("Mensaje interpretado");
-}
-function renderPanadero(){
-  const tot={};let venta=0,costo=0;
-  for(const p of estado.pedidos){
-    venta+=totales(p).total;
-    for(const i of p.items){tot[i.id]=(tot[i.id]||0)+i.q;costo+=i.q*COSTO;}
-  }
-  document.getElementById("m-venta").textContent=dinero(venta);
-  document.getElementById("m-costo").textContent=dinero(costo);
-  document.getElementById("m-ganancia").textContent=dinero(venta-costo);
-  const filas=Object.entries(tot).sort((a,b)=>b[1]-a[1]);
-  document.getElementById("tabla").innerHTML=filas.length?
-    `<table><tr><th>Producto</th><th>Piezas</th><th>Costo</th><th>Venta</th></tr>`+
-    filas.map(([id,q])=>`<tr><td>${prod(id).emoji} ${prod(id).sabor}</td><td><b>${q}</b></td>
-      <td>${dinero(q*COSTO)}</td><td>${dinero(q*PRECIO)}</td></tr>`).join("")+"</table>"
-    :'<p class="mut">No hay pedidos guardados hoy.</p>';
-  const piezas=filas.reduce((s,[,q])=>s+q,0);
-  document.getElementById("reporte").value=
-`🥐 Verona — Pedido para panadero
-📅 ${new Date().toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"})}
-Pastes: ${piezas} pzas
-Costo total: ${dinero(costo)}
-Venta esperada: ${dinero(venta)}
-
-`+filas.map(([id,q])=>`• ${prod(id).sabor}: ${q}`).join("\n");
-}
-function copiar(){
-  const r=document.getElementById("reporte");r.select();
-  if(navigator.clipboard)navigator.clipboard.writeText(r.value).then(()=>toast("Reporte copiado"));
-  else{document.execCommand("copy");toast("Reporte copiado");}
-}
-function renderCatalogo(){
-  document.getElementById("catalogo").innerHTML=PRODUCTOS.map(p=>`
-    <div class="row"><span>${p.emoji} <b>${p.nombre}</b></span>
-    <span class="mut">Costo $${p.costo} · Venta $${p.precio}</span></div>`).join("");
-  document.getElementById("promos").innerHTML=PROMOCIONES.map(p=>`
-    <div class="row"><span>🏷️ ${p.nombre}</span><b>${dinero(p.precio)}</b></div>`).join("");
-}
-document.getElementById("fecha").textContent=
-  new Date().toLocaleDateString("es-MX",{weekday:"short",day:"numeric",month:"short"});
-renderResumen();renderPedidos();renderCatalogo();
-</script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>
