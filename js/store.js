@@ -37,7 +37,20 @@ export function pedidoExtras(estado){
 export function cargar(){
   try{
     const e=JSON.parse(localStorage.getItem(CLAVE));
-    if(e&&e.version===2&&Array.isArray(e.pedidos))return e;
+    if(e&&e.version===2&&Array.isArray(e.pedidos)){
+      // Normaliza promociones guardadas por versiones anteriores:
+      // números como texto o sin categoría hacían que no aplicaran.
+      e.promociones=(e.promociones||[]).map(pr=>({
+        ...pr,
+        categoria:pr.categoria||"Pastes",
+        cantidad:Number(pr.cantidad)||0,
+        precio:Number(pr.precio)||0,
+        porcentaje:Number(pr.porcentaje)||0,
+        minimo:Number(pr.minimo)||0,
+        activa:pr.activa!==false
+      }));
+      return e;
+    }
   }catch(_){}
   const e=estadoInicial();guardar(e);return e;
 }
